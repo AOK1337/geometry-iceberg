@@ -974,6 +974,7 @@
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
             <strong>Идея доказательства ССС:</strong> приложим два треугольника равными сторонами друг к другу (получится «воздушный змей» из двух равнобедренных треугольников). Углы при их общем основании равны (навык — «Свойства и признаки равнобедренного треугольника»), значит, равны полные углы между сторонами, и срабатывает СУС (навык — «Первый признак равенства треугольников (СУС)»).
           </div>
+          <p><strong class="text-amber-300">Особый признак для прямоугольных треугольников (частый гость в №17):</strong> если <strong>гипотенуза и катет</strong> одного прямоугольного треугольника соответственно равны гипотенузе и катету другого, то такие треугольники равны (второй катет однозначно фиксируется, например, по теореме Пифагора или симметрии).</p>
         `,
         tasks: [
           {
@@ -2515,6 +2516,10 @@
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
             <strong>Средняя линия трапеции:</strong> отрезок, соединяющий середины боковых сторон, параллелен основаниям и равен их полусумме: $m = \\frac{a+b}{2}$. Поэтому площадь трапеции легко запомнить как $S = m \\cdot h$.
           </div>
+          <div class="bg-slate-950/70 border border-amber-500/30 rounded-xl p-3.5 text-slate-300">
+            <strong class="text-amber-300">Равнобедренная трапеция (ключевые свойства для №17):</strong> углы при каждом основании равны, диагонали равны, две высоты из вершин меньшего основания $b$ отсекают от большего основания $a$ равные отрезки длиной $\\frac{a - b}{2}$, а вокруг такой трапеции <strong>всегда можно описать окружность</strong>.
+          </div>
+          <p class="text-slate-300"><strong class="text-cyan-300">Формула Герона</strong> (площадь треугольника по трём сторонам, где $p = \\frac{a+b+c}{2}$): $S = \\sqrt{p(p-a)(p-b)(p-c)}$.</p>
         `,
         tasks: [
           {
@@ -3166,8 +3171,41 @@
           <p><strong class="text-cyan-300">Теорема Пифагора ($a^2 + b^2 = c^2$):</strong> главный мост между геометрией и алгеброй. Зная любые две стороны прямоугольного треугольника, третью всегда можно вычислить.</p>
           <p><strong class="text-amber-300">Тригонометрия без зубрёжки:</strong> все прямоугольные треугольники с одинаковым острым углом $A$ подобны, значит, отношения их сторон зависят <em>только от угла $A$</em>:<br/>• $\\sin A = \\frac{\\text{противолежащий}}{\\text{гипотенуза}} = \\frac{a}{c}$<br/>• $\\cos A = \\frac{\\text{прилежащий}}{\\text{гипотенуза}} = \\frac{b}{c}$<br/>• $\\operatorname{tg} A = \\frac{\\text{противолежащий}}{\\text{прилежащий}} = \\frac{a}{b}$</p>
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
-            <strong>Основное тригонометрическое тождество:</strong> разделите $a^2 + b^2 = c^2$ на $c^2$ — мгновенно получите $\\sin^2 A + \\cos^2 A = 1$! А популярные пифагоровы тройки ($3,4,5$; $5,12,13$; $8,15,17$) экономят кучу времени на ЕГЭ.
+            <strong>Основное тригонометрическое тождество:</strong> разделите $a^2 + b^2 = c^2$ на $c^2$ — мгновенно получите $\\sin^2 A + \\cos^2 A = 1$! Связь тангенса с синусом и косинусом: $\\operatorname{tg}\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha}$. А популярные пифагоровы тройки ($3,4,5$; $5,12,13$; $8,15,17$) экономят кучу времени на ЕГЭ.
           </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm text-center border-collapse bg-slate-950/70 border border-slate-800 rounded-xl overflow-hidden">
+              <thead>
+                <tr class="bg-slate-900/90 text-cyan-300 border-b border-slate-800">
+                  <th class="py-2 px-2.5 text-left font-semibold">Угол $\\alpha$</th>
+                  <th class="py-2 px-2.5 font-semibold">$30^\\circ$</th>
+                  <th class="py-2 px-2.5 font-semibold">$45^\\circ$</th>
+                  <th class="py-2 px-2.5 font-semibold">$60^\\circ$</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-200">
+                <tr>
+                  <td class="py-1.5 px-2.5 text-left font-semibold text-amber-300">$\\sin\\alpha$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{1}{2}$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{\\sqrt{2}}{2}$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{\\sqrt{3}}{2}$</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2.5 text-left font-semibold text-emerald-300">$\\cos\\alpha$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{\\sqrt{3}}{2}$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{\\sqrt{2}}{2}$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{1}{2}$</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 px-2.5 text-left font-semibold text-purple-300">$\\operatorname{tg}\\alpha$</td>
+                  <td class="py-1.5 px-2.5">$\\frac{\\sqrt{3}}{3}$</td>
+                  <td class="py-1.5 px-2.5">$1$</td>
+                  <td class="py-1.5 px-2.5">$\\sqrt{3}$</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-slate-300"><strong class="text-emerald-300">Обратная теорема Пифагора:</strong> если в треугольнике $a^2 + b^2 = c^2$, то угол $C$ напротив стороны $c$ равен $90^\\circ$! И ещё одна база №17 — <strong>площадь треугольника через синус:</strong> $S = \\frac{1}{2}ab\\sin\\gamma$.</p>
         `,
         tasks: [
           {
@@ -3290,8 +3328,9 @@
           <p><strong class="text-cyan-300">Касательная и радиус ($90^\\circ$):</strong> касательная «едва задевает» окружность ровно в одной точке. Радиус, проведённый в точку касания, всегда <strong>перпендикулярен касательной</strong> ($OB \\perp AB$), потому что это самый короткий путь от центра до прямой.</p>
           <p><strong class="text-emerald-300">Свойство отрезков касательных:</strong> если из одной внешней точки $A$ провести две касательные к окружности, их отрезки до точек касания <strong>всегда равны</strong> ($AB = AC$), а луч $AO$ является биссектрисой угла $BAC$.</p>
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
-            <strong>Центр вписанной окружности ($I$):</strong> лежит в точке пересечения биссектрис треугольника, а её радиус $r$ мгновенно связывается с площадью и полупериметром формулой $S = p \\cdot r$ (разрежьте треугольник из центра $I$ на три треугольника с высотой $r$ — навык «Вывод формул площадей»).
+            <strong>Биссектриса как ГМТ и центр вписанной окружности ($I$):</strong> любая точка биссектрисы <strong>равноудалена от сторон угла</strong> (и обратно — любая точка внутри угла, равноудалённая от его сторон, лежит на биссектрисе). Поэтому точка пересечения биссектрис $I$ равноудалена от всех трёх сторон и является центром вписанной окружности, а её радиус $r$ связан с площадью формулой $S = p \\cdot r$ (навык «Вывод формул площадей»).
           </div>
+          <p class="text-slate-300"><strong class="text-cyan-300">Напоминание про круг и окружность:</strong> длина окружности $C = 2\\pi R$, площадь круга $S_{\\text{круга}} = \\pi R^2$.</p>
         `,
         tasks: [
           {
@@ -3969,6 +4008,12 @@
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
             <strong>Выбор оружия на экзамене:</strong> знаете две стороны и угол между ними (или три стороны, а нужен угол) → <strong>теорема косинусов</strong>. Видите пару «сторона + угол напротив» или ищете радиус $R$ → <strong>теорема синусов</strong>!
           </div>
+          <div class="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-3.5 text-slate-300 space-y-1.5">
+            <div><strong class="text-cyan-300">Шпаргалка по тригонометрии для №17:</strong></div>
+            <div>• <strong>Смежный (тупой) угол:</strong> $\\sin(180^\\circ - \\alpha) = \\sin\\alpha$, $\\cos(180^\\circ - \\alpha) = -\\cos\\alpha$.</div>
+            <div>• <strong>Двойной угол:</strong> $\\sin 2\\alpha = 2\\sin\\alpha\\cos\\alpha$, $\\cos 2\\alpha = \\cos^2\\alpha - \\sin^2\\alpha = 1 - 2\\sin^2\\alpha$.</div>
+            <div>• <strong>Площадь произвольного четырёхугольника:</strong> $S = \\frac{1}{2} d_1 d_2 \\sin\\varphi$ (через диагонали и угол между ними).</div>
+          </div>
         `,
         tasks: [
           {
@@ -4109,7 +4154,7 @@
         formula: `$$\\angle ACB = \\angle ADB \\implies A, B, C, D \\in \\omega$$`,
         explanation: `
           <p><strong class="text-cyan-300">Главный секрет №17 на профильном ЕГЭ:</strong> даже если в условии задачи нет ни слова об окружности, её часто нужно <em>дорисовать самому</em>! Как только вы заметили 4 точки, лежащие на одной окружности, сразу включаются вписанные углы, теорема синусов и свойство хорд.</p>
-          <p><strong class="text-emerald-300">Два главных «триггера» для окружности:</strong><br/>1) <strong>Два равных угла опираются на один отрезок с одной стороны</strong> ($\\angle ACB = \\angle ADB$) — особенно если оба угла по $90^\\circ$ (например, основания двух высот треугольника!).<br/>2) <strong>Сумма противоположных углов четырёхугольника равна $180^\\circ$</strong> (например, два прямых угла напротив друг друга, как у ортоцентра).</p>
+          <p><strong class="text-emerald-300">Два главных «триггера» для окружности:</strong><br/>1) <strong>Два равных угла опираются на один отрезок с одной стороны</strong> ($\\angle ACB = \\angle ADB$) — особенно если оба угла по $90^\\circ$ (например, основания двух высот треугольника!).<br/>2) <strong>Сумма противоположных углов четырёхугольника равна $180^\\circ$</strong> — классический источник таких углов это <strong class="text-amber-300">ортоцентр</strong> (точка пересечения трёх высот треугольника), вокруг которого сразу возникают пары прямых углов ($90^\\circ + 90^\\circ = 180^\\circ$), дающие целую серию вспомогательных окружностей!</p>
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
             <strong>Моментальная выгода:</strong> проведя вспомогательную окружность через 4 точки, вы получаете право «перебрасывать» любой вписанный угол на другую вершину, опирающуюся на ту же хорду — так за пару шагов доказываются почти все пункты «а» в №17!
           </div>
@@ -4362,6 +4407,150 @@
             answer: '$1 : 1$ (точка $O$ — середина медианы $BM$)'
           }
         ]
+      },
+      {
+        id: 'n29',
+        code: 'n29 • Keystone / ЕГЭ',
+        tier: 'Уровень 5 • −5 000 м',
+        title: 'Взаимное расположение и касание двух окружностей',
+        shortTitle: 'Касание двух окружностей',
+        x: 960,
+        y: 3250,
+        deps: ['n21'],
+        svg: `
+          <svg viewBox="0 0 400 205" class="w-full max-w-[380px] h-auto">
+            <!-- Две внешне касающиеся окружности: O1(145,114) R1=75, O2(255,114) R2=35, K(220,114) -->
+            <circle cx="145" cy="114" r="75" fill="rgba(56,189,248,0.08)" stroke="#e2e8f0" stroke-width="2.2"/>
+            <circle cx="255" cy="114" r="35" fill="rgba(52,211,153,0.08)" stroke="#e2e8f0" stroke-width="2.2"/>
+            <!-- Линия центров O1O2 -->
+            <line x1="145" y1="114" x2="255" y2="114" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="5,4"/>
+            <!-- Общая внешняя касательная AB: A(172.3,44.1), B(267.7,81.4) -->
+            <line x1="138.8" y1="31.0" x2="301.2" y2="94.5" stroke="#34d399" stroke-width="2.8" stroke-linecap="round"/>
+            <!-- Радиусы O1A и O2B в точки касания -->
+            <line x1="145" y1="114" x2="172.3" y2="44.1" stroke="#22d3ee" stroke-width="2.2"/>
+            <line x1="255" y1="114" x2="267.7" y2="81.4" stroke="#22d3ee" stroke-width="2.2"/>
+            <!-- Прямые углы при A и B -->
+            <polyline points="168.3,54.3 178.5,58.3 182.5,48.1" fill="none" stroke="#22d3ee" stroke-width="1.8"/>
+            <polyline points="264.1,90.7 254.8,87.1 258.4,77.8" fill="none" stroke="#22d3ee" stroke-width="1.8"/>
+            <!-- Точки -->
+            <circle cx="145" cy="114" r="3.8" fill="#fbbf24"/>
+            <circle cx="255" cy="114" r="3.8" fill="#fbbf24"/>
+            <circle cx="220" cy="114" r="3.8" fill="#f87171"/>
+            <circle cx="172.3" cy="44.1" r="3.6" fill="#34d399"/>
+            <circle cx="267.7" cy="81.4" r="3.6" fill="#34d399"/>
+            <!-- Подписи -->
+            <text x="132" y="131" fill="#fbbf24" font-size="13" font-weight="700">O₁</text>
+            <text x="256" y="131" fill="#fbbf24" font-size="13" font-weight="700">O₂</text>
+            <text x="219" y="106" fill="#f87171" font-size="12" font-weight="700" text-anchor="middle">K</text>
+            <text x="172" y="34" fill="#34d399" font-size="13" font-weight="700" text-anchor="middle">A</text>
+            <text x="275" y="73" fill="#34d399" font-size="13" font-weight="700">B</text>
+            <text x="144" y="80" fill="#22d3ee" font-size="12" font-weight="700">R₁</text>
+            <text x="270" y="105" fill="#22d3ee" font-size="12" font-weight="700">R₂</text>
+          </svg>
+        `,
+        formula: `$$O_1O_2 = R_1 \\pm R_2 \\;|\\; AB = 2\\sqrt{R_1 R_2} \\;|\\; O_1O_2 \\perp \\text{хорде}$$`,
+        explanation: `
+          <p><strong class="text-amber-300">1. Точка касания лежит на линии центров:</strong> при внешнем касании расстояние между центрами равно сумме радиусов ($O_1O_2 = R_1 + R_2$), при внутреннем — разности ($O_1O_2 = |R_1 - R_2|$).</p>
+          <p><strong class="text-emerald-300">2. Общая внешняя касательная ($AB = 2\\sqrt{R_1 R_2}$):</strong> опустите перпендикуляр $O_2H$ из центра меньшей окружности на радиус $O_1A$ большей. Получите прямоугольный треугольник $O_1HO_2$ с гипотенузой $R_1 + R_2$ и катетом $|R_1 - R_2|$, откуда по теореме Пифагора $AB = O_2H = \\sqrt{(R_1 + R_2)^2 - (R_1 - R_2)^2} = 2\\sqrt{R_1 R_2}$.</p>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-slate-300">
+            <strong>3. Пересекающиеся окружности:</strong> линия центров $O_1O_2$ всегда является <strong>серединным перпендикуляром к их общей хорде</strong> (ведь оба центра равноудалены от концов хорды!).
+          </div>
+        `,
+        tasks: [
+          {
+            badge: 'Задача 1 • На доказательство (Классика ЕГЭ №17)',
+            badgeColor: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+            question: 'Две окружности радиусов $R$ и $r$ ($R > r$) касаются внешним образом, $AB$ — их общая внешняя касательная ($A$ и $B$ — точки касания). Докажите, что $AB = 2\\sqrt{Rr}$.',
+            solutionSvg: `
+              <svg viewBox="0 0 400 185" class="w-full max-w-[360px] h-auto">
+                <circle cx="140" cy="108" r="68" fill="rgba(56,189,248,0.07)" stroke="#94a3b8" stroke-width="1.8"/>
+                <circle cx="240" cy="108" r="32" fill="rgba(52,211,153,0.07)" stroke="#94a3b8" stroke-width="1.8"/>
+                <!-- Прямоугольный треугольник O1HO2: O1(140,108), O2(240,108), H(153,74.4) -->
+                <polygon points="140,108 153,74.4 240,108" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/>
+                <!-- Радиусы и касательная AB: A(164.5,44.6), B(251.5,78.2) -->
+                <line x1="140" y1="108" x2="164.5" y2="44.6" stroke="#22d3ee" stroke-width="2.2"/>
+                <line x1="240" y1="108" x2="251.5" y2="78.2" stroke="#22d3ee" stroke-width="2.2"/>
+                <line x1="138" y1="34.4" x2="278" y2="88.4" stroke="#34d399" stroke-width="2.6"/>
+                <circle cx="140" cy="108" r="3.4" fill="#fbbf24"/>
+                <circle cx="240" cy="108" r="3.4" fill="#fbbf24"/>
+                <circle cx="153" cy="74.4" r="3.4" fill="#fbbf24"/>
+                <text x="125" y="122" fill="#fbbf24" font-size="12" font-weight="700">O₁</text>
+                <text x="244" y="122" fill="#fbbf24" font-size="12" font-weight="700">O₂</text>
+                <text x="140" y="70" fill="#fbbf24" font-size="12" font-weight="700">H</text>
+                <text x="164" y="34" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">A</text>
+                <text x="256" y="70" fill="#34d399" font-size="12" font-weight="700">B</text>
+              </svg>
+            `,
+            solution: `
+              <p>Проведём радиусы $O_1A = R$ и $O_2B = r$ в точки касания — они перпендикулярны касательной $AB$, а значит, параллельны друг другу. Точка касания окружностей $K$ лежит на линии центров, поэтому $O_1O_2 = R + r$.</p>
+              <p class="mt-2">Опустим перпендикуляр $O_2H \\perp O_1A$. Фигура $AB O_2 H$ — прямоугольник, поэтому $O_2H = AB$ и $AH = O_2B = r$, откуда $O_1H = R - r$.</p>
+              <p class="mt-2">В прямоугольном $\\triangle O_1HO_2$ по теореме Пифагора: $$AB^2 = O_2H^2 = (R + r)^2 - (R - r)^2 = 4Rr \\implies AB = 2\\sqrt{Rr}$$</p>
+            `,
+            answer: 'Доказано через прямоугольный треугольник $\\triangle O_1HO_2$.'
+          },
+          {
+            badge: 'Задача 2 • На вычисление (Общая внешняя касательная)',
+            badgeColor: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+            question: 'Две окружности радиусов $4$ и $9$ касаются внешним образом. Найдите длину отрезка их общей внешней касательной $AB$.',
+            solutionSvg: `
+              <svg viewBox="0 0 400 185" class="w-full max-w-[360px] h-auto">
+                <circle cx="140" cy="112" r="64" fill="rgba(56,189,248,0.08)" stroke="#94a3b8" stroke-width="1.8"/>
+                <circle cx="236" cy="112" r="32" fill="rgba(52,211,153,0.08)" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="140" y1="112" x2="236" y2="112" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3"/>
+                <line x1="140" y1="112" x2="161.3" y2="51.7" stroke="#22d3ee" stroke-width="2.2"/>
+                <line x1="236" y1="112" x2="246.7" y2="81.8" stroke="#22d3ee" stroke-width="2.2"/>
+                <line x1="136" y1="42.7" x2="275" y2="91.8" stroke="#34d399" stroke-width="2.8"/>
+                <circle cx="140" cy="112" r="3.4" fill="#fbbf24"/>
+                <circle cx="236" cy="112" r="3.4" fill="#fbbf24"/>
+                <text x="126" y="126" fill="#fbbf24" font-size="12" font-weight="700">O₁</text>
+                <text x="238" y="126" fill="#fbbf24" font-size="12" font-weight="700">O₂</text>
+                <text x="162" y="40" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">A</text>
+                <text x="252" y="74" fill="#34d399" font-size="12" font-weight="700">B</text>
+                <text x="137" y="84" fill="#22d3ee" font-size="12" font-weight="700">9</text>
+                <text x="249" y="104" fill="#22d3ee" font-size="12" font-weight="700">4</text>
+                <text x="215" y="55" fill="#34d399" font-size="12" font-weight="700">AB = 12</text>
+              </svg>
+            `,
+            solution: `
+              <p>Применим готовую формулу для общей внешней касательной внешне касающихся окружностей с радиусами $R_1 = 9$ и $R_2 = 4$:</p>
+              <p>$$AB = 2\\sqrt{R_1 R_2} = 2\\sqrt{9 \\cdot 4} = 2 \\cdot 6 = 12$$</p>
+              <p class="mt-2">Тот же результат через треугольник $\\triangle O_1HO_2$: $O_1O_2 = 9 + 4 = 13$, $O_1H = 9 - 4 = 5$, пифагорова тройка $5, 12, 13 \\implies AB = 12$.</p>
+            `,
+            answer: '12'
+          },
+          {
+            badge: 'Задача 3 • ЕГЭ Профиль №1 / база для №17 (Общая хорда)',
+            badgeColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+            question: 'Две окружности радиусов $15$ и $20$ пересекаются так, что расстояние между их центрами $O_1O_2 = 25$. Найдите длину их общей хорды $AB$.',
+            solutionSvg: `
+              <svg viewBox="0 0 400 185" class="w-full max-w-[360px] h-auto">
+                <!-- O1(145,92) r=54 (15), O2(235,92) r=72 (20), O1O2=90 (25); A(177.4,48.8), B(177.4,135.2), H(177.4,92) -->
+                <circle cx="145" cy="92" r="54" fill="rgba(56,189,248,0.07)" stroke="#94a3b8" stroke-width="1.8"/>
+                <circle cx="235" cy="92" r="72" fill="rgba(52,211,153,0.07)" stroke="#94a3b8" stroke-width="1.8"/>
+                <polygon points="145,92 177.4,48.8 235,92" fill="rgba(251,191,36,0.14)" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>
+                <line x1="177.4" y1="48.8" x2="177.4" y2="135.2" stroke="#34d399" stroke-width="2.8"/>
+                <polyline points="177.4,81 188.4,81 188.4,92" fill="none" stroke="#34d399" stroke-width="1.6"/>
+                <circle cx="145" cy="92" r="3.4" fill="#fbbf24"/>
+                <circle cx="235" cy="92" r="3.4" fill="#fbbf24"/>
+                <circle cx="177.4" cy="48.8" r="3.4" fill="#34d399"/>
+                <circle cx="177.4" cy="135.2" r="3.4" fill="#34d399"/>
+                <text x="130" y="96" fill="#fbbf24" font-size="12" font-weight="700">O₁</text>
+                <text x="242" y="96" fill="#fbbf24" font-size="12" font-weight="700">O₂</text>
+                <text x="177" y="38" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">A</text>
+                <text x="177" y="151" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">B</text>
+                <text x="184" y="106" fill="#34d399" font-size="11" font-weight="700">H</text>
+                <text x="150" y="68" fill="#22d3ee" font-size="11" font-weight="700">15</text>
+                <text x="214" y="68" fill="#22d3ee" font-size="11" font-weight="700">20</text>
+              </svg>
+            `,
+            solution: `
+              <p>Линия центров $O_1O_2$ перпендикулярна общей хорде $AB$ и делит её пополам в точке $H$ ($AB = 2 \\cdot AH$).</p>
+              <p class="mt-2">Рассмотрим $\\triangle O_1AO_2$ со сторонами $15, 20, 25$. Проверим обратную теорему Пифагора: $$15^2 + 20^2 = 225 + 400 = 625 = 25^2$$</p>
+              <p class="mt-2">Значит, $\\angle O_1AO_2 = 90^\\circ$, а $AH$ — высота, проведённая к гипотенузе: $$AH = \\frac{15 \\cdot 20}{25} = 12 \\implies AB = 2 \\cdot 12 = 24$$</p>
+            `,
+            answer: '24'
+          }
+        ]
       }
     ];
 
@@ -4483,7 +4672,7 @@
         const boxWidth = modalFormula.clientWidth - 28;
         const contentWidth = modalFormulaInner.scrollWidth;
         if (boxWidth > 0 && contentWidth > boxWidth) {
-          const ratio = Math.max(0.58, boxWidth / contentWidth);
+          const ratio = Math.max(0.48, boxWidth / contentWidth);
           modalFormulaInner.style.transform = `scale(${ratio.toFixed(3)})`;
         }
       });
