@@ -246,6 +246,14 @@
     body.cinema-mode #nodesLayer .skill-node {
       pointer-events: none;
     }
+
+    /* Активная кнопка уровня в панели быстрой навигации */
+    .depth-nav-btn.depth-active {
+      background-color: rgba(34, 211, 238, 0.18);
+      color: #a5f3fc;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+      font-weight: 700;
+    }
   </style>
 </head>
 <body class="h-screen w-screen overflow-hidden relative">
@@ -287,17 +295,47 @@
   </header>
 
   <!-- =====================================================================
-       НИЖНЯЯ ПАНЕЛЬ УПРАВЛЕНИЯ КАМЕРОЙ
+       НИЖНЯЯ ПАНЕЛЬ УПРАВЛЕНИЯ КАМЕРОЙ И БЫСТРОЙ НАВИГАЦИИ ПО УРОВНЯМ
        ===================================================================== -->
-  <div class="hud-fade fixed bottom-4 right-4 z-40 flex flex-col gap-2">
-    <button id="btnZoomIn" title="Приблизить" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-lg shadow-lg flex items-center justify-center transition cursor-pointer">+</button>
-    <button id="btnZoomOut" title="Отдалить" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-lg shadow-lg flex items-center justify-center transition cursor-pointer">−</button>
-    <button id="btnCenter" title="Центрировать на старте" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-300 shadow-lg flex items-center justify-center transition cursor-pointer">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M12 2v4m0 12v4M2 12h4m12 0h4"></path>
-      </svg>
-    </button>
+  <div id="hudBottomRight" class="hud-fade fixed bottom-4 right-4 z-40 flex items-end gap-2.5">
+    <!-- Десктоп: панель быстрых переходов по 6 уровням -->
+    <div id="depthNavDesktop" class="hidden sm:flex flex-col gap-1 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 shadow-2xl">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 pt-0.5 pb-1">Уровни</div>
+      <button type="button" data-level="1" data-jump-x="700" data-jump-y="340" class="depth-nav-btn text-left text-xs font-medium px-2.5 py-1.5 rounded-xl text-slate-200 hover:bg-cyan-500/20 hover:text-cyan-200 transition cursor-pointer whitespace-nowrap">Уровень 1</button>
+      <button type="button" data-level="2" data-jump-x="640" data-jump-y="1120" class="depth-nav-btn text-left text-xs font-medium px-2.5 py-1.5 rounded-xl text-slate-200 hover:bg-indigo-500/20 hover:text-indigo-200 transition cursor-pointer whitespace-nowrap">Уровень 2</button>
+      <button type="button" data-level="3" data-jump-x="640" data-jump-y="1900" class="depth-nav-btn text-left text-xs font-medium px-2.5 py-1.5 rounded-xl text-slate-200 hover:bg-violet-500/20 hover:text-violet-200 transition cursor-pointer whitespace-nowrap">Уровень 3</button>
+      <button type="button" data-level="4" data-jump-x="660" data-jump-y="2600" class="depth-nav-btn text-left text-xs font-medium px-2.5 py-1.5 rounded-xl text-slate-200 hover:bg-sky-500/20 hover:text-sky-200 transition cursor-pointer whitespace-nowrap">Уровень 4</button>
+      <button type="button" data-level="5" data-jump-x="690" data-jump-y="3340" class="depth-nav-btn text-left text-xs font-medium px-2.5 py-1.5 rounded-xl text-slate-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-200 transition cursor-pointer whitespace-nowrap">Уровень 5</button>
+      <button type="button" data-level="6" data-jump-x="660" data-jump-y="4000" class="depth-nav-btn text-left text-xs font-medium px-2.5 py-1.5 rounded-xl text-slate-200 hover:bg-rose-500/20 hover:text-rose-200 transition cursor-pointer whitespace-nowrap">Уровень 6</button>
+    </div>
+
+    <!-- Мобильный: компактный переключатель с раскрывающимся меню -->
+    <div id="depthNavMobile" class="relative sm:hidden">
+      <div id="depthMobileMenu" class="hidden absolute bottom-12 right-0 flex flex-col gap-1 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 shadow-2xl min-w-[126px]">
+        <button type="button" data-level="1" data-jump-x="700" data-jump-y="340" class="depth-nav-btn text-left text-xs font-medium px-3 py-2 rounded-xl text-slate-200 hover:bg-cyan-500/20 transition cursor-pointer whitespace-nowrap">Уровень 1</button>
+        <button type="button" data-level="2" data-jump-x="640" data-jump-y="1120" class="depth-nav-btn text-left text-xs font-medium px-3 py-2 rounded-xl text-slate-200 hover:bg-indigo-500/20 transition cursor-pointer whitespace-nowrap">Уровень 2</button>
+        <button type="button" data-level="3" data-jump-x="640" data-jump-y="1900" class="depth-nav-btn text-left text-xs font-medium px-3 py-2 rounded-xl text-slate-200 hover:bg-violet-500/20 transition cursor-pointer whitespace-nowrap">Уровень 3</button>
+        <button type="button" data-level="4" data-jump-x="660" data-jump-y="2600" class="depth-nav-btn text-left text-xs font-medium px-3 py-2 rounded-xl text-slate-200 hover:bg-sky-500/20 transition cursor-pointer whitespace-nowrap">Уровень 4</button>
+        <button type="button" data-level="5" data-jump-x="690" data-jump-y="3340" class="depth-nav-btn text-left text-xs font-medium px-3 py-2 rounded-xl text-slate-200 hover:bg-fuchsia-500/20 transition cursor-pointer whitespace-nowrap">Уровень 5</button>
+        <button type="button" data-level="6" data-jump-x="660" data-jump-y="4000" class="depth-nav-btn text-left text-xs font-medium px-3 py-2 rounded-xl text-slate-200 hover:bg-rose-500/20 transition cursor-pointer whitespace-nowrap">Уровень 6</button>
+      </div>
+      <button id="btnDepthMenuToggle" type="button" aria-expanded="false" class="h-10 px-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold shadow-lg flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+        <span>Уровни</span>
+        <span id="depthMobileArrow" class="text-[10px] text-cyan-300 transition-transform duration-200">▾</span>
+      </button>
+    </div>
+
+    <!-- Столбец кнопок масштаба и центрирования -->
+    <div class="flex flex-col gap-2">
+      <button id="btnZoomIn" title="Приблизить" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-lg shadow-lg flex items-center justify-center transition cursor-pointer">+</button>
+      <button id="btnZoomOut" title="Отдалить" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-lg shadow-lg flex items-center justify-center transition cursor-pointer">−</button>
+      <button id="btnCenter" title="Центрировать на старте" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-300 shadow-lg flex items-center justify-center transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v4m0 12v4M2 12h4m12 0h4"></path>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <!-- Подсказка внизу слева -->
@@ -4894,9 +4932,28 @@
        УПРАВЛЕНИЕ КАМЕРОЙ (ПЕРЕТАСКИВАНИЕ, ЗУМ И ПЛАВНЫЕ ПЕРЕЛЁТЫ ЧЕРЕЗ RAF)
        ===================================================================== */
     let flyAnim = null;
+    let currentActiveDepthLevel = null;
+
+    function updateActiveDepthNav() {
+      if (!viewport) return;
+      const centerWY = (viewport.clientHeight / 2 - camera.y) / camera.scale;
+      let level = 1;
+      if (centerWY >= 3740) level = 6;
+      else if (centerWY >= 2935) level = 5;
+      else if (centerWY >= 2290) level = 4;
+      else if (centerWY >= 1510) level = 3;
+      else if (centerWY >= 760) level = 2;
+
+      if (level === currentActiveDepthLevel) return;
+      currentActiveDepthLevel = level;
+      document.querySelectorAll('.depth-nav-btn').forEach((btn) => {
+        btn.classList.toggle('depth-active', Number(btn.dataset.level) === level);
+      });
+    }
 
     function applyCameraTransform() {
       world.style.transform = `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.scale})`;
+      updateActiveDepthNav();
     }
 
     function flyCameraTo(worldX, worldY, targetScale = camera.scale, duration = 650) {
@@ -5146,6 +5203,48 @@
 
     document.getElementById('btnCenter').addEventListener('click', () => {
       flyCameraTo(700, 340, getDefaultScale(), 650);
+    });
+
+    /* =====================================================================
+       БЫСТРАЯ НАВИГАЦИЯ ПО 6 УРОВНЯМ ГЛУБИНЫ (DESKTOP + MOBILE)
+       ===================================================================== */
+    const depthMobileMenu = document.getElementById('depthMobileMenu');
+    const btnDepthMenuToggle = document.getElementById('btnDepthMenuToggle');
+    const depthMobileArrow = document.getElementById('depthMobileArrow');
+
+    function closeDepthMobileMenu() {
+      if (!depthMobileMenu || depthMobileMenu.classList.contains('hidden')) return;
+      depthMobileMenu.classList.add('hidden');
+      if (btnDepthMenuToggle) btnDepthMenuToggle.setAttribute('aria-expanded', 'false');
+      if (depthMobileArrow) depthMobileArrow.style.transform = 'rotate(0deg)';
+    }
+
+    if (btnDepthMenuToggle && depthMobileMenu) {
+      btnDepthMenuToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isNowHidden = depthMobileMenu.classList.toggle('hidden');
+        btnDepthMenuToggle.setAttribute('aria-expanded', isNowHidden ? 'false' : 'true');
+        if (depthMobileArrow) {
+          depthMobileArrow.style.transform = isNowHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+      });
+    }
+
+    document.querySelectorAll('.depth-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetX = Number(btn.dataset.jumpX) || 700;
+        const targetY = Number(btn.dataset.jumpY) || 340;
+        closeDepthMobileMenu();
+        flyCameraTo(targetX, targetY, getDefaultScale(), 700);
+      });
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (depthMobileMenu && !depthMobileMenu.classList.contains('hidden')) {
+        if (!e.target.closest('#depthNavMobile')) {
+          closeDepthMobileMenu();
+        }
+      }
     });
 
     /* =====================================================================
@@ -6491,6 +6590,7 @@
       flyAnim = null;
       isPanning = false;
       didDrag = false;
+      closeDepthMobileMenu();
       clearHoverHighlight();
 
       camera.scale = cinemaMode.scale;
