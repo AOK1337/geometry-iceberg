@@ -4416,7 +4416,7 @@
         shortTitle: 'Касание двух окружностей',
         x: 960,
         y: 3250,
-        deps: ['n21'],
+        deps: ['n5', 'n21'],
         svg: `
           <svg viewBox="0 0 400 205" class="w-full max-w-[380px] h-auto">
             <!-- Две внешне касающиеся окружности: O1(145,114) R1=75, O2(255,114) R2=35, K(220,114) -->
@@ -4719,14 +4719,20 @@
           }
 
           let d = '';
-          // Специальный обход справа для длинной связи n10 -> n17
-          if (parent.id === 'n10' && node.id === 'n17') {
+          // Специальный обход справа для длинных связей (n10 -> n17 и n5 -> n29)
+          const rightBypassBendX =
+            parent.id === 'n10' && node.id === 'n17'
+              ? 1095
+              : parent.id === 'n5' && node.id === 'n29'
+              ? 1210
+              : null;
+
+          if (rightBypassBendX !== null) {
             const sx = parent.x + 112;
             const sy = parent.y;
             const tx = node.x + 112;
             const ty = node.y;
-            const bendX = 1095;
-            d = `M ${sx} ${sy} C ${bendX} ${sy}, ${bendX} ${ty}, ${tx} ${ty}`;
+            d = `M ${sx} ${sy} C ${rightBypassBendX} ${sy}, ${rightBypassBendX} ${ty}, ${tx} ${ty}`;
           } else {
             const x1 = parent.x;
             const y1 = parent.y + 44;
