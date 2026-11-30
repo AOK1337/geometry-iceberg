@@ -28,10 +28,8 @@
       -webkit-user-select: none;
     }
 
-    /* Атмосферный фон глубоководного «Айсберга» */
+    /* Основной контейнер камеры (фон рисуется в #bgCanvas) */
     #viewport {
-      background:
-        radial-gradient(circle at 50% 10%, rgba(14, 116, 144, 0.22) 0%, rgba(7, 17, 32, 0.92) 48%, #030712 100%);
       cursor: grab;
       touch-action: none;
     }
@@ -43,9 +41,6 @@
     #world {
       transform-origin: 0 0;
       will-change: transform;
-    }
-    #world.camera-flying {
-      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Карточки-узлы дерева навыков */
@@ -291,6 +286,7 @@
        ИНТЕРАКТИВНОЕ ПОЛЕ ДЕРЕВА НАВЫКОВ
        ===================================================================== -->
   <main id="viewport" class="w-full h-full relative overflow-hidden">
+    <canvas id="bgCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
     <div id="world" class="absolute top-0 left-0 w-[1400px] h-[4320px]">
       <!-- Декоративные линии глубины «Айсберга» -->
       <div class="absolute left-0 right-0 top-[60px] border-t border-dashed border-cyan-500/20 pointer-events-none">
@@ -4671,27 +4667,53 @@
     }
 
     /* =====================================================================
-       УПРАВЛЕНИЕ КАМЕРОЙ (ПЕРЕТАСКИВАНИЕ, МАСШТАБ, ПЕРЕЛЕТ)
+       УПРАВЛЕНИЕ КАМЕРОЙ (ПЕРЕТАСКИВАНИЕ, ЗУМ И ПЛАВНЫЕ ПЕРЕЛЁТЫ ЧЕРЕЗ RAF)
        ===================================================================== */
-    function applyCameraTransform(animated = false) {
-      if (animated) {
-        world.classList.add('camera-flying');
-      } else {
-        world.classList.remove('camera-flying');
-      }
+    let flyAnim = null;
+
+    function applyCameraTransform() {
       world.style.transform = `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.scale})`;
     }
 
+    function flyCameraTo(worldX, worldY, targetScale = camera.scale, duration = 650) {
+      const clampedScale = Math.max(0.42, Math.min(1.5, targetScale));
+      const targetX = viewport.clientWidth / 2 - worldX * clampedScale;
+      const targetY = viewport.clientHeight / 2 - worldY * clampedScale;
+
+      if (duration <= 0) {
+        flyAnim = null;
+        camera.x = targetX;
+        camera.y = targetY;
+        camera.scale = clampedScale;
+        applyCameraTransform();
+        return;
+      }
+
+      flyAnim = {
+        startTime: performance.now(),
+        duration,
+        sx: camera.x, sy: camera.y, ss: camera.scale,
+        tx: targetX,  ty: targetY,  ts: clampedScale
+      };
+    }
+
+    function updateCameraFly(now) {
+      if (!flyAnim) return;
+      const p = Math.min(1, (now - flyAnim.startTime) / flyAnim.duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      camera.x = flyAnim.sx + (flyAnim.tx - flyAnim.sx) * ease;
+      camera.y = flyAnim.sy + (flyAnim.ty - flyAnim.sy) * ease;
+      camera.scale = flyAnim.ss + (flyAnim.ts - flyAnim.ss) * ease;
+      applyCameraTransform();
+      if (p >= 1) flyAnim = null;
+    }
+
     function centerCameraOn(worldX, worldY, targetScale = camera.scale, animated = true) {
-      camera.scale = Math.max(0.42, Math.min(1.5, targetScale));
-      const vw = viewport.clientWidth;
-      const vh = viewport.clientHeight;
-      camera.x = vw / 2 - worldX * camera.scale;
-      camera.y = vh / 2 - worldY * camera.scale;
-      applyCameraTransform(animated);
+      flyCameraTo(worldX, worldY, targetScale, animated ? 650 : 0);
     }
 
     viewport.addEventListener('pointerdown', (e) => {
+      flyAnim = null;
       didDrag = false;
       if (e.target.closest('.skill-node')) return;
       isPanning = true;
@@ -4699,7 +4721,6 @@
       panStartY = e.clientY;
       camStartX = camera.x;
       camStartY = camera.y;
-      world.classList.remove('camera-flying');
       try {
         viewport.setPointerCapture(e.pointerId);
       } catch (_) {}
@@ -4714,7 +4735,7 @@
       }
       camera.x = camStartX + dx;
       camera.y = camStartY + dy;
-      applyCameraTransform(false);
+      applyCameraTransform();
     });
 
     function finishPan(e) {
@@ -4740,6 +4761,7 @@
       'wheel',
       (e) => {
         e.preventDefault();
+        flyAnim = null;
         const rect = viewport.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;
         const mouseY = e.clientY - rect.top;
@@ -4754,7 +4776,7 @@
         camera.scale = nextScale;
         camera.x = mouseX - worldMouseX * nextScale;
         camera.y = mouseY - worldMouseY * nextScale;
-        applyCameraTransform(false);
+        applyCameraTransform();
       },
       { passive: false }
     );
@@ -4764,7 +4786,7 @@
       const vh = viewport.clientHeight / 2;
       const wx = (vw - camera.x) / camera.scale;
       const wy = (vh - camera.y) / camera.scale;
-      centerCameraOn(wx, wy, camera.scale * 1.18, true);
+      flyCameraTo(wx, wy, camera.scale * 1.18, 350);
     });
 
     document.getElementById('btnZoomOut').addEventListener('click', () => {
@@ -4772,11 +4794,11 @@
       const vh = viewport.clientHeight / 2;
       const wx = (vw - camera.x) / camera.scale;
       const wy = (vh - camera.y) / camera.scale;
-      centerCameraOn(wx, wy, camera.scale * 0.85, true);
+      flyCameraTo(wx, wy, camera.scale * 0.85, 350);
     });
 
     document.getElementById('btnCenter').addEventListener('click', () => {
-      centerCameraOn(700, 340, 0.92, true);
+      flyCameraTo(700, 340, 0.92, 650);
     });
 
     /* =====================================================================
@@ -6113,11 +6135,1049 @@
     });
 
     /* =====================================================================
+       ДВИЖОК «ЖИВОГО» ГЛУБОКОВОДНОГО ФОНА (CANVAS 2D, 60 FPS)
+       Сохранены 5 модульных функций:
+       drawOcean, drawIceberg, drawSurfaceAndRays, drawEcosystem, drawKraken
+       ===================================================================== */
+    function startLiveBackground() {
+      const canvas = document.getElementById('bgCanvas');
+      if (!canvas || !viewport) return;
+      const ctx = canvas.getContext('2d');
+
+      const WORLD_H = 4320;
+      const WATER_Y = 755;
+      const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+      window.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = viewport.clientWidth * dpr;
+        canvas.height = viewport.clientHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const toScreenX = (wx, p = 1) => (wx - 700) * camera.scale * p + 700 * camera.scale + camera.x;
+      const toScreenY = (wy) => wy * camera.scale + camera.y;
+      const rand = (a, b) => a + Math.random() * (b - a);
+
+      const DEPTH_STOPS = [
+        { y: 0,    c: [18, 42, 68] },
+        { y: 740,  c: [28, 72, 102] },
+        { y: 765,  c: [11, 68, 92] },
+        { y: 1510, c: [8, 42, 68] },
+        { y: 2290, c: [5, 22, 44] },
+        { y: 2935, c: [4, 11, 26] },
+        { y: 3740, c: [3, 6, 15] },
+        { y: 4320, c: [2, 2, 6] }
+      ];
+
+      function colorAtDepth(wy) {
+        const y = Math.max(0, Math.min(WORLD_H, wy));
+        for (let i = 0; i < DEPTH_STOPS.length - 1; i++) {
+          const a = DEPTH_STOPS[i], b = DEPTH_STOPS[i + 1];
+          if (y >= a.y && y <= b.y) {
+            const k = (y - a.y) / (b.y - a.y || 1);
+            const r = Math.round(a.c[0] + (b.c[0] - a.c[0]) * k);
+            const g = Math.round(a.c[1] + (b.c[1] - a.c[1]) * k);
+            const bl = Math.round(a.c[2] + (b.c[2] - a.c[2]) * k);
+            return `rgb(${r},${g},${bl})`;
+          }
+        }
+        return 'rgb(2,2,6)';
+      }
+
+      // Процедурная генерация объектов
+      const clouds = Array.from({ length: 6 }, (_, i) => ({
+        x: i * 280 - 100, y: rand(90, 420), r: rand(60, 120), s: rand(4, 10)
+      }));
+      const birds = Array.from({ length: 5 }, () => ({
+        x: rand(0, 1400), y: rand(120, 560), s: rand(18, 32), ph: rand(0, 6.28)
+      }));
+      const particles = Array.from({ length: 110 }, () => ({
+        x: rand(-200, 1600), y: rand(WATER_Y + 20, WORLD_H),
+        r: rand(1, 2.8), s: rand(6, 22), ph: rand(0, 6.28),
+        glow: Math.random() > 0.65
+      }));
+      const fishSchools = Array.from({ length: 28 }, (_, i) => ({
+        x: rand(-100, 1500),
+        y: i < 12 ? rand(790, 1050) : rand(1050, 1490),
+        s: (Math.random() > 0.5 ? 1 : -1) * rand(22, 48),
+        size: i < 12 ? rand(4, 7) : rand(7, 13),
+        ph: rand(0, 6.28),
+        hue: i < 12 ? 195 : rand(175, 210)
+      }));
+      const jellies = Array.from({ length: 8 }, () => ({
+        x: rand(100, 1300), y: rand(1580, 2240),
+        r: rand(14, 26), ph: rand(0, 6.28)
+      }));
+      const anglers = Array.from({ length: 5 }, () => ({
+        x: rand(100, 1300), y: rand(2360, 2890),
+        dir: Math.random() > 0.5 ? 1 : -1, s: rand(12, 22), ph: rand(0, 6.28)
+      }));
+      const ghosts = Array.from({ length: 6 }, () => ({
+        x: rand(80, 1320), y: rand(3000, 3680),
+        s: (Math.random() > 0.5 ? 1 : -1) * rand(8, 16), size: rand(22, 40), ph: rand(0, 6.28)
+      }));
+
+      // Слой 1: Яркое солнечное небо и плавный градиент океана до пучины бездны
+      function drawOcean(w, h) {
+        const topY = -camera.y / camera.scale;
+        const botY = (h - camera.y) / camera.scale;
+
+        // Расширенная цветовая шкала: от яркого солнечного дня до мрака Марианской впадины
+        const oceanStops = [
+          { y: 0,    c: [64, 160, 232] },  // Ясный солнечный зенит
+          { y: 360,  c: [112, 198, 244] }, // Светлое дневное небо
+          { y: 735,  c: [176, 230, 248] }, // Солнечная дымка у горизонта
+          { y: 765,  c: [26, 138, 174] },  // Прогретая бирюзовая поверхность воды
+          { y: 1180, c: [15, 96, 138] },   // Солнечная зона
+          { y: 1550, c: [10, 58, 96] },    // Переход в сумеречную зону
+          { y: 2290, c: [6, 26, 54] },     // Глубокие сумерки
+          { y: 2935, c: [4, 12, 28] },     // Начало бездны
+          { y: 3740, c: [2, 5, 14] },      // Преддверие Марианской впадины
+          { y: 4320, c: [1, 1, 4] }        // Кромешная пучина дна
+        ];
+
+        const sampleColor = (wy) => {
+          const y = Math.max(0, Math.min(WORLD_H, wy));
+          for (let i = 0; i < oceanStops.length - 1; i++) {
+            const a = oceanStops[i], b = oceanStops[i + 1];
+            if (y >= a.y && y <= b.y) {
+              const k = (y - a.y) / (b.y - a.y || 1);
+              const r = Math.round(a.c[0] + (b.c[0] - a.c[0]) * k);
+              const g = Math.round(a.c[1] + (b.c[1] - a.c[1]) * k);
+              const bl = Math.round(a.c[2] + (b.c[2] - a.c[2]) * k);
+              return `rgb(${r},${g},${bl})`;
+            }
+          }
+          return 'rgb(1,1,4)';
+        };
+
+        // 18 опорных точек по высоте экрана обеспечивают плавный переход без резких ступеней
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        const steps = 18;
+        for (let i = 0; i <= steps; i++) {
+          const f = i / steps;
+          grad.addColorStop(f, sampleColor(topY + (botY - topY) * f));
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Тёплое атмосферное свечение солнечного дня в небе (выше ватерлинии)
+        if (topY < WATER_Y) {
+          const sc = camera.scale;
+          const sunX = toScreenX(900, 0.72);
+          const sunY = toScreenY(210);
+          const waterScreenY = toScreenY(WATER_Y);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, Math.max(0, waterScreenY));
+          ctx.clip();
+
+          const skyGlow = ctx.createRadialGradient(sunX, sunY, 20 * sc, sunX, sunY, 680 * sc);
+          skyGlow.addColorStop(0, 'rgba(255, 251, 224, 0.42)');
+          skyGlow.addColorStop(0.4, 'rgba(224, 242, 254, 0.18)');
+          skyGlow.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = skyGlow;
+          ctx.fillRect(0, 0, w, Math.max(0, waterScreenY));
+          ctx.restore();
+        }
+      }
+
+      // Слой 2: Широкий детализированный многослойный айсберг с гранями и трещинами
+      function drawIceberg(topY, botY) {
+        if (botY < 40 || topY > 3720) return;
+
+        const sc = camera.scale;
+        const p = 0.92;
+        const sx = (x) => toScreenX(x, p);
+        const sy = (y) => toScreenY(y);
+
+        const poly = (pts, fill) => {
+          ctx.beginPath();
+          pts.forEach(([x, y], i) => {
+            i === 0 ? ctx.moveTo(sx(x), sy(y)) : ctx.lineTo(sx(x), sy(y));
+          });
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+        };
+
+        const strokePath = (pts, color, width) => {
+          ctx.beginPath();
+          pts.forEach(([x, y], i) => {
+            i === 0 ? ctx.moveTo(sx(x), sy(y)) : ctx.lineTo(sx(x), sy(y));
+          });
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(0.8, width * sc);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+
+        // --- НАДВОДНАЯ ЧАСТЬ (широкий трёхвершинный силуэт 305..1120px) ---
+        if (topY < WATER_Y + 40) {
+          // Основной левый теневой массив
+          poly(
+            [[305, WATER_Y], [405, 470], [495, 315], [565, 395], [705, 115], [735, 430], [670, WATER_Y]],
+            'rgba(186, 230, 253, 0.34)'
+          );
+          // Глубокая тень на левых гранях
+          poly(
+            [[305, WATER_Y], [405, 470], [495, 315], [475, 520], [515, WATER_Y]],
+            'rgba(56, 189, 248, 0.22)'
+          );
+          poly(
+            [[565, 395], [705, 115], [645, 445], [585, WATER_Y], [515, WATER_Y]],
+            'rgba(125, 211, 252, 0.24)'
+          );
+          // Правая солнечная сторона (ловит тёплый отсвет от солнца)
+          const sunFacet = ctx.createLinearGradient(sx(705), sy(115), sx(1120), sy(WATER_Y));
+          sunFacet.addColorStop(0, 'rgba(254, 249, 195, 0.56)');
+          sunFacet.addColorStop(0.55, 'rgba(224, 242, 254, 0.42)');
+          sunFacet.addColorStop(1, 'rgba(186, 230, 253, 0.28)');
+          poly(
+            [[705, 115], [845, 340], [925, 290], [1035, 515], [1120, WATER_Y], [670, WATER_Y], [735, 430]],
+            sunFacet
+          );
+          // Дополнительный правый ледяной выступ
+          poly(
+            [[845, 340], [925, 290], [965, 520], [895, WATER_Y], [785, WATER_Y]],
+            'rgba(240, 249, 255, 0.26)'
+          );
+          // Яркие снежные гребни и рёбра
+          strokePath([[495, 315], [475, 520], [515, WATER_Y]], 'rgba(224, 242, 254, 0.42)', 1.6);
+          strokePath([[705, 115], [735, 430], [670, WATER_Y]], 'rgba(255, 255, 255, 0.58)', 2.0);
+          strokePath([[925, 290], [965, 520], [1020, WATER_Y]], 'rgba(254, 249, 195, 0.48)', 1.5);
+          // Ледяная кромка у самой ватерлинии
+          strokePath([[300, WATER_Y], [1125, WATER_Y]], 'rgba(224, 242, 254, 0.5)', 2.4);
+        }
+
+        // --- ПОДВОДНАЯ ГЛЫБА (широкая 95..1315px, уходит в глубину до y = 3620) ---
+        if (botY > WATER_Y - 30) {
+          const uwGrad = ctx.createLinearGradient(0, sy(WATER_Y), 0, sy(3620));
+          uwGrad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+          uwGrad.addColorStop(0.25, 'rgba(14, 116, 144, 0.20)');
+          uwGrad.addColorStop(0.65, 'rgba(8, 47, 73, 0.13)');
+          uwGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+
+          poly(
+            [
+              [305, WATER_Y], [140, 1180], [95, 1760], [210, 2480],
+              [420, 3180], [685, 3620], [955, 3220], [1185, 2540],
+              [1315, 1780], [1245, 1140], [1120, WATER_Y]
+            ],
+            uwGrad
+          );
+
+          // Левая теневая грань под водой
+          const leftUw = ctx.createLinearGradient(sx(95), sy(WATER_Y), sx(685), sy(3400));
+          leftUw.addColorStop(0, 'rgba(7, 89, 133, 0.22)');
+          leftUw.addColorStop(0.55, 'rgba(12, 74, 110, 0.12)');
+          leftUw.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          poly(
+            [[305, WATER_Y], [140, 1180], [95, 1760], [210, 2480], [420, 3180], [685, 3620], [560, 2520], [470, 1520], [590, WATER_Y]],
+            leftUw
+          );
+
+          // Центральный преломляющий кристаллический массив
+          const midUw = ctx.createLinearGradient(0, sy(WATER_Y), 0, sy(3350));
+          midUw.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
+          midUw.addColorStop(0.45, 'rgba(34, 211, 238, 0.09)');
+          midUw.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          poly(
+            [[590, WATER_Y], [470, 1520], [560, 2520], [685, 3620], [835, 2560], [960, 1560], [860, WATER_Y]],
+            midUw
+          );
+
+          // Правый склон, ловящий рассеянный солнечный свет сверху
+          const rightUw = ctx.createLinearGradient(sx(1120), sy(WATER_Y), sx(835), sy(2600));
+          rightUw.addColorStop(0, 'rgba(186, 230, 253, 0.20)');
+          rightUw.addColorStop(0.45, 'rgba(56, 189, 248, 0.09)');
+          rightUw.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          poly(
+            [[860, WATER_Y], [960, 1560], [835, 2560], [955, 3220], [1185, 2540], [1315, 1780], [1245, 1140], [1120, WATER_Y]],
+            rightUw
+          );
+
+          // Внутренние грани и разветвлённые глубоководные трещины
+          const cracks = [
+            [[440, 880], [560, 1240], [495, 1690], [605, 2180]],
+            [[560, 1240], [665, 1460], [625, 1760]],
+            [[920, 910], [820, 1340], [895, 1840], [775, 2420]],
+            [[820, 1340], [715, 1580], [745, 1920]],
+            [[320, 1480], [425, 1960], [365, 2440]],
+            [[1090, 1420], [985, 1940], [1045, 2420]],
+            [[590, 2520], [680, 2940], [645, 3310]]
+          ];
+          cracks.forEach((cr, idx) => {
+            strokePath(cr, idx < 4 ? 'rgba(186, 230, 253, 0.16)' : 'rgba(125, 211, 252, 0.10)', idx < 4 ? 1.5 : 1.1);
+          });
+        }
+      }
+
+      // Слой 3: Яркое жёлтое солнце в облаках, лучи из центра солнца по окружности, чайки и волны
+      function drawSurfaceAndRays(w, t, topY, botY) {
+        const sc = camera.scale;
+        const sunX = toScreenX(900, 0.72);
+        const sunY = toScreenY(210);
+        const waterScreenY = toScreenY(WATER_Y);
+
+        // Солнечные лучи: начинаются строго из центра солнца и плавно движутся только по окружности
+        if (topY < 1750 && botY > 0) {
+          ctx.save();
+          const rayCount = 7;
+          const rayLen = 1750 * sc;
+          for (let i = 0; i < rayCount; i++) {
+            // Базовый угол веера вниз-влево и вниз-вправо + плавное качание строго по окружности
+            const baseAngle = Math.PI * 0.34 + i * 0.115;
+            const angle = baseAngle + Math.sin(t * 0.32 + i * 1.15) * 0.055;
+            const spread = (0.026 + (i % 3) * 0.008);
+
+            const x1 = sunX + Math.cos(angle - spread) * rayLen;
+            const y1 = sunY + Math.sin(angle - spread) * rayLen;
+            const x2 = sunX + Math.cos(angle + spread) * rayLen;
+            const y2 = sunY + Math.sin(angle + spread) * rayLen;
+
+            const endX = sunX + Math.cos(angle) * rayLen;
+            const endY = sunY + Math.sin(angle) * rayLen;
+
+            const g = ctx.createLinearGradient(sunX, sunY, endX, endY);
+            g.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
+            g.addColorStop(0.28, 'rgba(253, 224, 71, 0.14)');
+            g.addColorStop(0.55, 'rgba(186, 230, 253, 0.09)');
+            g.addColorStop(1, 'rgba(125, 211, 252, 0)');
+
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(sunX, sunY);
+            ctx.lineTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Небо, яркое жёлтое солнце, облака и чайки (Уровень 1)
+        if (topY < WATER_Y) {
+          // Усиленный световой градиент сверху вниз (подсвечивает верхушку айсберга)
+          const skyTop = toScreenY(0);
+          const topGlow = ctx.createLinearGradient(0, skyTop, 0, waterScreenY);
+          topGlow.addColorStop(0, 'rgba(254, 249, 195, 0.20)');
+          topGlow.addColorStop(0.55, 'rgba(186, 230, 253, 0.08)');
+          topGlow.addColorStop(1, 'rgba(12, 74, 110, 0)');
+          ctx.fillStyle = topGlow;
+          ctx.fillRect(0, Math.max(0, skyTop), w, Math.max(0, waterScreenY - Math.max(0, skyTop)));
+
+          // Внешний тёплый золотистый ореол солнца
+          const sunHalo = ctx.createRadialGradient(sunX, sunY, 10 * sc, sunX, sunY, 270 * sc);
+          sunHalo.addColorStop(0, 'rgba(255, 251, 204, 0.98)');
+          sunHalo.addColorStop(0.18, 'rgba(253, 224, 71, 0.85)');
+          sunHalo.addColorStop(0.42, 'rgba(250, 204, 21, 0.34)');
+          sunHalo.addColorStop(0.72, 'rgba(254, 240, 138, 0.12)');
+          sunHalo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = sunHalo;
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, 270 * sc, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Яркое жёлтое ядро солнца
+          ctx.fillStyle = 'rgba(254, 243, 140, 0.96)';
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, 44 * sc, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Облака поверх солнца для мягкой дымки
+          clouds.forEach((c) => {
+            const cx = ((c.x + t * c.s) % 1800) - 200;
+            const sx = toScreenX(cx, 0.7), sy = toScreenY(c.y), r = c.r * sc;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, r * 1.8, r * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Чайки
+          ctx.strokeStyle = 'rgba(241, 245, 249, 0.55)';
+          ctx.lineWidth = 1.6;
+          birds.forEach((b) => {
+            const bx = ((b.x + t * b.s) % 1600) - 100;
+            const sx = toScreenX(bx, 0.85), sy = toScreenY(b.y + Math.sin(t * 2 + b.ph) * 8);
+            const wing = Math.sin(t * 6 + b.ph) * 5 * sc;
+            const sz = 9 * sc;
+            ctx.beginPath();
+            ctx.moveTo(sx - sz, sy + wing);
+            ctx.quadraticCurveTo(sx - sz * 0.4, sy - 3 * sc, sx, sy);
+            ctx.quadraticCurveTo(sx + sz * 0.4, sy - 3 * sc, sx + sz, sy + wing);
+            ctx.stroke();
+          });
+        }
+
+        // Волны на ватерлинии
+        if (topY < WATER_Y + 80 && botY > WATER_Y - 80) {
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 24) {
+            const wave = Math.sin(x * 0.015 + t * 2.2) * 4 * sc;
+            x === 0 ? ctx.moveTo(x, waterScreenY + wave) : ctx.lineTo(x, waterScreenY + wave);
+          }
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+      }
+
+      // Слой 4: Экосистема (удвоенное количество на ур. 2–5 + убегание от курсора + детализация)
+      function drawEcosystem(t, topY, botY) {
+        const sc = camera.scale;
+
+        // Автоматическое однократное удвоение обитателей на уровнях 2–5
+        if (!drawEcosystem._doubled) {
+          drawEcosystem._doubled = true;
+          const extraFish = fishSchools.map((f) => ({
+            ...f,
+            x: rand(-100, 1500),
+            y: f.y < 1050 ? rand(790, 1050) : rand(1050, 1490),
+            ph: rand(0, 6.28)
+          }));
+          fishSchools.push(...extraFish);
+
+          const extraJellies = jellies.map((j) => ({
+            ...j,
+            x: rand(100, 1300),
+            y: rand(1580, 2240),
+            ph: rand(0, 6.28)
+          }));
+          jellies.push(...extraJellies);
+
+          const extraAnglers = anglers.map((a) => ({
+            ...a,
+            x: rand(100, 1300),
+            y: rand(2360, 2890),
+            dir: Math.random() > 0.5 ? 1 : -1,
+            ph: rand(0, 6.28)
+          }));
+          anglers.push(...extraAnglers);
+
+          const extraGhosts = ghosts.map((g) => ({
+            ...g,
+            x: rand(80, 1320),
+            y: rand(3000, 3680),
+            s: (Math.random() > 0.5 ? 1 : -1) * rand(8, 16),
+            ph: rand(0, 6.28)
+          }));
+          ghosts.push(...extraGhosts);
+        }
+
+        // Расчёт dt для плавного убегания с инерцией
+        const dt = drawEcosystem._lastT ? Math.min(0.05, Math.max(0.001, t - drawEcosystem._lastT)) : 0.016;
+        drawEcosystem._lastT = t;
+
+        // Вспомогательная физика убегания существа от курсора мыши
+        const applyFlee = (entity, baseX, baseY, radius, strength) => {
+          if (entity.ox === undefined) {
+            entity.ox = 0; entity.oy = 0; entity.vx = 0; entity.vy = 0; entity.panic = 0;
+          }
+          const curX = baseX + entity.ox;
+          const curY = baseY + entity.oy;
+          const sx = toScreenX(curX);
+          const sy = toScreenY(curY);
+          const dx = sx - mouse.x;
+          const dy = sy - mouse.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const detectR = radius * sc;
+
+          if (dist < detectR) {
+            const f = (1 - dist / detectR) * strength;
+            entity.vx += (dx / dist) * f * dt;
+            entity.vy += (dy / dist) * f * dt;
+            entity.panic = Math.min(1, entity.panic + dt * 6);
+          } else {
+            entity.panic = Math.max(0, entity.panic - dt * 2.2);
+          }
+
+          // Плавное затухание и возвращение на исходную траекторию
+          entity.vx *= Math.pow(0.18, dt);
+          entity.vy *= Math.pow(0.18, dt);
+          entity.ox += entity.vx * dt;
+          entity.oy += entity.vy * dt;
+          entity.ox *= Math.pow(0.65, dt);
+          entity.oy *= Math.pow(0.65, dt);
+
+          return { x: baseX + entity.ox, y: baseY + entity.oy, panic: entity.panic, vx: entity.vx };
+        };
+
+        // Пузырьки (сверху) и биолюминесцентный планктон (внизу)
+        particles.forEach((p) => {
+          const wy = p.y < 2300
+            ? WATER_Y + ((p.y - WATER_Y - t * p.s) % 1500 + 1500) % 1500
+            : p.y + Math.sin(t * 0.6 + p.ph) * 14;
+          if (wy < topY - 20 || wy > botY + 20) return;
+          const sx = toScreenX(p.x + Math.sin(t + p.ph) * 10);
+          const sy = toScreenY(wy);
+          ctx.beginPath();
+          ctx.arc(sx, sy, p.r * sc, 0, Math.PI * 2);
+          ctx.fillStyle = wy > 2300 && p.glow
+            ? `rgba(56, 189, 248, ${0.2 + 0.25 * Math.sin(t * 2 + p.ph)})`
+            : 'rgba(186, 230, 253, 0.20)';
+          ctx.fill();
+        });
+
+        // Уровень 2: Удвоенные стайки рыб с убеганием от курсора
+        if (topY < 1560 && botY > 740) {
+          fishSchools.forEach((f) => {
+            const baseX = ((f.x + t * f.s) % 1800 + 1800) % 1800 - 200;
+            const baseY = f.y + Math.sin(t * 2.5 + f.ph) * 10;
+            const pos = applyFlee(f, baseX, baseY, 130, 1250);
+            if (pos.y < topY - 40 || pos.y > botY + 40) return;
+
+            const sx = toScreenX(pos.x), sy = toScreenY(pos.y), sz = f.size * sc;
+            const dir = Math.abs(pos.vx) > 25 ? (pos.vx > 0 ? 1 : -1) : (f.s > 0 ? 1 : -1);
+            const wag = Math.sin(t * (7 + pos.panic * 12) + f.ph) * sz * 0.3;
+
+            ctx.fillStyle = `hsla(${f.hue}, 74%, 70%, 0.36)`;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, sz * 1.4, sz * 0.55, 0, 0, Math.PI * 2);
+            ctx.moveTo(sx - dir * sz * 1.2, sy);
+            ctx.lineTo(sx - dir * sz * 2.25, sy - sz * 0.62 + wag);
+            ctx.lineTo(sx - dir * sz * 2.25, sy + sz * 0.62 + wag);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+
+        // Уровень 3: Далёкий силуэт кита + удвоенные медузы с убеганием
+        if (topY < 2340 && botY > 1470) {
+          const wx = ((t * 14) % 2400) - 500;
+          const wsx = toScreenX(wx, 0.75), wsy = toScreenY(1920 + Math.sin(t * 0.5) * 20);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(wsx, wsy, 110 * sc, 28 * sc, 0, 0, Math.PI * 2);
+          ctx.moveTo(wsx - 95 * sc, wsy);
+          ctx.lineTo(wsx - 145 * sc, wsy - 26 * sc);
+          ctx.lineTo(wsx - 135 * sc, wsy + 18 * sc);
+          ctx.fill();
+
+          jellies.forEach((j) => {
+            const baseX = j.x + Math.sin(t * 0.4 + j.ph) * 25;
+            const baseY = j.y + Math.sin(t * 1.2 + j.ph) * 18;
+            const pos = applyFlee(j, baseX, baseY, 145, 780);
+            if (pos.y < topY - 70 || pos.y > botY + 70) return;
+
+            const sx = toScreenX(pos.x), sy = toScreenY(pos.y);
+            const pulse = 1 + Math.sin(t * (2.4 + pos.panic * 4) + j.ph) * 0.15;
+            const r = j.r * sc * pulse;
+
+            ctx.fillStyle = 'rgba(167, 139, 250, 0.24)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, Math.PI, 0);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(196, 181, 253, 0.24)';
+            ctx.lineWidth = 1.2;
+            for (let k = -2; k <= 2; k++) {
+              ctx.beginPath();
+              ctx.moveTo(sx + k * r * 0.35, sy);
+              ctx.quadraticCurveTo(
+                sx + k * r * 0.35 + Math.sin(t * 3 + k) * 8 * sc, sy + r * 1.1,
+                sx + k * r * 0.35, sy + r * 2.2
+              );
+              ctx.stroke();
+            }
+          });
+        }
+
+        // Уровень 4: Удвоенные детализированные рыбы-удильщики с убеганием
+        if (topY < 3000 && botY > 2240) {
+          anglers.forEach((a) => {
+            const baseX = ((a.x + t * a.s * a.dir) % 1800 + 1800) % 1800 - 200;
+            const baseY = a.y + Math.sin(t * 1.1 + a.ph) * 15;
+            const pos = applyFlee(a, baseX, baseY, 165, 920);
+            if (pos.y < topY - 70 || pos.y > botY + 70) return;
+
+            const sx = toScreenX(pos.x), sy = toScreenY(pos.y);
+            const dir = Math.abs(pos.vx) > 22 ? (pos.vx > 0 ? 1 : -1) : a.dir;
+            const tailWag = Math.sin(t * (4.2 + pos.panic * 9) + a.ph) * 6 * sc;
+            const glowPulse = 0.78 + 0.22 * Math.sin(t * 4.5 + a.ph);
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.scale(dir, 1);
+
+            // Подвижный хвостовой плавник
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+            ctx.beginPath();
+            ctx.moveTo(-20 * sc, 0);
+            ctx.lineTo(-36 * sc, -11 * sc + tailWag);
+            ctx.quadraticCurveTo(-30 * sc, tailWag * 0.5, -35 * sc, 11 * sc + tailWag);
+            ctx.closePath();
+            ctx.fill();
+
+            // Спинной колючий плавник
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.75)';
+            ctx.beginPath();
+            ctx.moveTo(-14 * sc, -11 * sc);
+            ctx.lineTo(-8 * sc, -21 * sc);
+            ctx.lineTo(-2 * sc, -13 * sc);
+            ctx.lineTo(4 * sc, -19 * sc);
+            ctx.lineTo(8 * sc, -12 * sc);
+            ctx.closePath();
+            ctx.fill();
+
+            // Массивное горбатое тело удильщика
+            const bodyGrad = ctx.createRadialGradient(4 * sc, -4 * sc, 2 * sc, 0, 0, 28 * sc);
+            bodyGrad.addColorStop(0, 'rgba(51, 65, 85, 0.88)');
+            bodyGrad.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.moveTo(-22 * sc, 2 * sc);
+            ctx.quadraticCurveTo(-12 * sc, -18 * sc, 10 * sc, -13 * sc);
+            ctx.quadraticCurveTo(22 * sc, -9 * sc, 24 * sc, 1 * sc);
+            ctx.quadraticCurveTo(18 * sc, 16 * sc, -2 * sc, 15 * sc);
+            ctx.quadraticCurveTo(-16 * sc, 13 * sc, -22 * sc, 2 * sc);
+            ctx.closePath();
+            ctx.fill();
+
+            // Выступающая нижняя челюсть и пасть
+            ctx.fillStyle = 'rgba(10, 15, 28, 0.94)';
+            ctx.beginPath();
+            ctx.moveTo(8 * sc, 3 * sc);
+            ctx.lineTo(25 * sc, 0);
+            ctx.lineTo(27 * sc, 8 * sc);
+            ctx.quadraticCurveTo(17 * sc, 13 * sc, 8 * sc, 9 * sc);
+            ctx.closePath();
+            ctx.fill();
+
+            // Острые зубы
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+            for (let z = 0; z < 4; z++) {
+              const zx = (12 + z * 3.6) * sc;
+              ctx.beginPath();
+              ctx.moveTo(zx, 9 * sc);
+              ctx.lineTo(zx + 1.4 * sc, 2.5 * sc);
+              ctx.lineTo(zx + 2.8 * sc, 9 * sc);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Боковой плавник и холодный глаз
+            ctx.fillStyle = 'rgba(51, 65, 85, 0.58)';
+            ctx.beginPath();
+            ctx.ellipse(-3 * sc, 5 * sc, 7 * sc, 3.5 * sc, -0.35 + Math.sin(t * 5 + a.ph) * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.82)';
+            ctx.beginPath();
+            ctx.arc(13 * sc, -5 * sc, 2.3 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Изогнутая «удочка» (иллиций) и светящийся фонарик
+            const lx = 36 * sc;
+            const ly = -9 * sc + Math.sin(t * 3.8 + a.ph) * 3.5 * sc;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = Math.max(1, 1.4 * sc);
+            ctx.beginPath();
+            ctx.moveTo(10 * sc, -13 * sc);
+            ctx.quadraticCurveTo(28 * sc, -28 * sc, lx, ly);
+            ctx.stroke();
+
+            // Свечение фонарика, слегка подсвечивающее морду
+            const lureGlow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 24 * sc);
+            lureGlow.addColorStop(0, `rgba(165, 243, 252, ${0.95 * glowPulse})`);
+            lureGlow.addColorStop(0.35, `rgba(34, 211, 238, ${0.42 * glowPulse})`);
+            lureGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+            ctx.fillStyle = lureGlow;
+            ctx.beginPath();
+            ctx.arc(lx, ly, 24 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ecfeff';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 2.8 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+          });
+        }
+
+        // Уровень 5: Удвоенные детализированные призрачные рыбы бездны с убеганием
+        if (topY < 3780 && botY > 2880) {
+          ghosts.forEach((g) => {
+            const baseX = ((g.x + t * g.s) % 1800 + 1800) % 1800 - 200;
+            const baseY = g.y + Math.sin(t * 0.8 + g.ph) * 20;
+            const pos = applyFlee(g, baseX, baseY, 160, 840);
+            if (pos.y < topY - 70 || pos.y > botY + 70) return;
+
+            const sx = toScreenX(pos.x), sy = toScreenY(pos.y);
+            const dir = Math.abs(pos.vx) > 20 ? (pos.vx > 0 ? 1 : -1) : (g.s > 0 ? 1 : -1);
+            const sz = g.size * sc;
+            const wave = Math.sin(t * (2.6 + pos.panic * 7) + g.ph);
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.scale(dir, 1);
+
+            // Полупрозрачные плавники-вуали
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.11)';
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.4, -sz * 0.18);
+            ctx.quadraticCurveTo(0, -sz * 0.58 + wave * 4 * sc, sz * 0.35, -sz * 0.16);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.3, sz * 0.16);
+            ctx.quadraticCurveTo(0, sz * 0.52 - wave * 4 * sc, sz * 0.25, sz * 0.14);
+            ctx.closePath();
+            ctx.fill();
+
+            // Раздвоенный призрачный хвост
+            ctx.strokeStyle = 'rgba(216, 180, 254, 0.26)';
+            ctx.lineWidth = Math.max(1, 1.3 * sc);
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.72, 0);
+            ctx.quadraticCurveTo(-sz * 1.15, -sz * 0.32 + wave * 6 * sc, -sz * 1.45, -sz * 0.42 + wave * 8 * sc);
+            ctx.moveTo(-sz * 0.72, 0);
+            ctx.quadraticCurveTo(-sz * 1.15, sz * 0.32 + wave * 6 * sc, -sz * 1.45, sz * 0.42 + wave * 8 * sc);
+            ctx.stroke();
+
+            // Полупрозрачное вытянутое тело
+            const bodyG = ctx.createLinearGradient(-sz, 0, sz, 0);
+            bodyG.addColorStop(0, 'rgba(168, 85, 247, 0.04)');
+            bodyG.addColorStop(0.55, 'rgba(192, 132, 252, 0.18)');
+            bodyG.addColorStop(1, 'rgba(233, 213, 255, 0.24)');
+            ctx.fillStyle = bodyG;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, sz * 0.82, sz * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Просвечивающий светящийся хребет и рёбра
+            ctx.strokeStyle = 'rgba(233, 213, 255, 0.30)';
+            ctx.lineWidth = Math.max(0.8, 1.1 * sc);
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.65, 0);
+            ctx.lineTo(sz * 0.48, 0);
+            for (let r = -2; r <= 2; r++) {
+              const rx = r * sz * 0.16;
+              ctx.moveTo(rx, -sz * 0.12);
+              ctx.lineTo(rx - sz * 0.05, sz * 0.12);
+            }
+            ctx.stroke();
+
+            // Пульсирующие биолюминесцентные фотофоры вдоль брюха
+            for (let f = 0; f < 4; f++) {
+              const fx = (-0.35 + f * 0.26) * sz;
+              const fy = sz * 0.14;
+              const alpha = 0.25 + 0.45 * Math.abs(Math.sin(t * 2.5 + g.ph + f));
+              ctx.fillStyle = `rgba(103, 232, 249, ${alpha})`;
+              ctx.beginPath();
+              ctx.arc(fx, fy, 1.7 * sc, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Тонкие светящиеся усики и призрачный глаз
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(sz * 0.68, sz * 0.06);
+            ctx.quadraticCurveTo(sz * 0.95, sz * 0.22 + wave * 3 * sc, sz * 1.12, sz * 0.14);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(165, 243, 252, 0.85)';
+            ctx.beginPath();
+            ctx.arc(sz * 0.56, -sz * 0.04, 2.2 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+          });
+        }
+      }
+
+      // Слой 5: Уровень 6 — Логово Кракена (глаза в центре невидимой сферы + живые щупальца фиксированной длины)
+      function drawKraken(t, topY, botY) {
+        if (botY < 3400) return;
+        const sc = camera.scale;
+
+        // Шаг времени для плавной подводной инерции щупалец
+        const dt = drawKraken._lastT ? Math.min(0.05, Math.max(0.001, t - drawKraken._lastT)) : 0.016;
+        drawKraken._lastT = t;
+
+        // Невидимая сфера крепления щупалец опущена ниже глаз
+        const sphereX = 660;
+        const sphereY = 4290;
+        const sphereR = 165;
+
+        // Плавно сглаженные координаты курсора в системе мира (медленная реакция на мышь)
+        const rawMouseWX = (mouse.x - camera.x) / sc;
+        const rawMouseWY = (mouse.y - camera.y) / sc;
+        if (!drawKraken._smoothMouse) {
+          drawKraken._smoothMouse = { x: rawMouseWX, y: rawMouseWY };
+        } else {
+          const mouseEase = 1 - Math.exp(-1.15 * dt);
+          drawKraken._smoothMouse.x += (rawMouseWX - drawKraken._smoothMouse.x) * mouseEase;
+          drawKraken._smoothMouse.y += (rawMouseWY - drawKraken._smoothMouse.y) * mouseEase;
+        }
+        const mouseWX = drawKraken._smoothMouse.x;
+        const mouseWY = drawKraken._smoothMouse.y;
+
+        // 8 щупалец: замедленная тяжёлая пластика, основания на сфере, кончики заходят на 5-й уровень
+        const tentacles = [
+          { ang: -Math.PI * 0.86, len: 590, w: 30, spd: 0.34, ph: 0.4 },
+          { ang: -Math.PI * 0.74, len: 670, w: 34, spd: 0.30, ph: 1.3 },
+          { ang: -Math.PI * 0.63, len: 740, w: 38, spd: 0.27, ph: 2.2 },
+          { ang: -Math.PI * 0.54, len: 710, w: 36, spd: 0.36, ph: 3.1 },
+          { ang: -Math.PI * 0.46, len: 720, w: 36, spd: 0.33, ph: 0.9 },
+          { ang: -Math.PI * 0.37, len: 750, w: 38, spd: 0.28, ph: 4.0 },
+          { ang: -Math.PI * 0.26, len: 660, w: 34, spd: 0.31, ph: 5.1 },
+          { ang: -Math.PI * 0.14, len: 580, w: 30, spd: 0.32, ph: 2.7 }
+        ];
+
+        const segs = 36;
+        if (!drawKraken._turns || drawKraken._turns.length !== tentacles.length) {
+          drawKraken._turns = tentacles.map(() => new Array(segs + 1).fill(0));
+        }
+        const turnEase = 1 - Math.exp(-1.4 * dt);
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        tentacles.forEach((tc, tIdx) => {
+          const segLen = tc.len / segs;
+          let px = sphereX + Math.cos(tc.ang) * sphereR;
+          let py = sphereY + Math.sin(tc.ang) * sphereR;
+          let dir = tc.ang;
+          const pts = [{ x: px, y: py }];
+          const turns = drawKraken._turns[tIdx];
+
+          // Симметричное направление закручивания для левых и правых щупалец
+          const curlSign = tc.ang < -Math.PI * 0.5 ? -1 : 1;
+          // Медленная фаза сворачивания каждого щупальца от дуги до полной окружности (0..1)
+          const curlPhase = 0.5 + 0.5 * Math.sin(t * (tc.spd * 0.42) + tc.ph);
+
+          // Пошаговая кинематика с накоплением кривизны и вязкой инерцией каждого сегмента
+          for (let s = 1; s <= segs; s++) {
+            const frac = s / segs;
+            const tipWeight = Math.pow(frac, 1.35);
+
+            // Медленное притяжение кончика щупальца к сглаженному положению курсора
+            let mouseCurv = 0;
+            const distToMouse = Math.hypot(mouseWX - px, mouseWY - py);
+            const mouseNear = distToMouse < 950 && distToMouse > 24 ? (1 - distToMouse / 950) : 0;
+            if (mouseNear > 0) {
+              const toMouse = Math.atan2(mouseWY - py, mouseWX - px);
+              const diff = Math.atan2(Math.sin(toMouse - dir), Math.cos(toMouse - dir));
+              const softNear = Math.min(1, (distToMouse - 24) / 70);
+              const influence = mouseNear * softNear * (0.015 + tipWeight * 0.20);
+              mouseCurv = Math.max(-0.18, Math.min(0.18, diff * influence));
+            }
+
+            // Когда курсор близко к кончику, щупальце плавно раскручивается, чтобы дотянуться
+            const curlDamp = 1 - mouseNear * tipWeight * 0.72;
+
+            // Медленная волна и глубокое округлое сворачивание вплоть до полной окружности (~2π)
+            const waveCurv = Math.sin(t * tc.spd + tc.ph - frac * 3.6) * 0.032;
+            const tipCurl = curlSign * Math.pow(frac, 0.85) * (0.05 + 0.285 * curlPhase) * curlDamp;
+
+            // Плавный переход угла каждого сегмента создаёт тяжёлое подводное движение без рывков
+            const targetTurn = Math.max(-0.34, Math.min(0.34, waveCurv + tipCurl + mouseCurv));
+            turns[s] += (targetTurn - turns[s]) * turnEase;
+            dir += turns[s];
+
+            px += Math.cos(dir) * segLen;
+            py += Math.sin(dir) * segLen;
+            pts.push({ x: px, y: py });
+          }
+
+          // Отрисовка сглаженных сегментов: от полупрозрачного основания (0.12) к плотному кончику (1.0)
+          for (let s = 0; s < segs; s++) {
+            const frac = (s + 0.5) / segs;
+            const alpha = 0.12 + Math.pow(frac, 1.15) * 0.88;
+            const width = Math.max(1.8, tc.w * (1 - frac * 0.84) * sc);
+
+            const pPrev = pts[Math.max(0, s - 1)];
+            const pCurr = pts[s];
+            const pNext = pts[s + 1];
+
+            const sx0 = s === 0 ? toScreenX(pCurr.x) : toScreenX((pPrev.x + pCurr.x) * 0.5);
+            const sy0 = s === 0 ? toScreenY(pCurr.y) : toScreenY((pPrev.y + pCurr.y) * 0.5);
+            const cx = toScreenX(pCurr.x);
+            const cy = toScreenY(pCurr.y);
+            const sx1 = s === segs - 1 ? toScreenX(pNext.x) : toScreenX((pCurr.x + pNext.x) * 0.5);
+            const sy1 = s === segs - 1 ? toScreenY(pNext.y) : toScreenY((pCurr.y + pNext.y) * 0.5);
+
+            // Основное тёмное тело щупальца (квадратичная кривая без угловатых стыков)
+            ctx.strokeStyle = `rgba(26, 12, 34, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(sx0, sy0);
+            ctx.quadraticCurveTo(cx, cy, sx1, sy1);
+            ctx.stroke();
+
+            // Мягкий багрово-фиолетовый контур рельефа для читаемости во мраке
+            ctx.strokeStyle = `rgba(159, 34, 66, ${(alpha * 0.34).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1, width * 0.36);
+            ctx.beginPath();
+            ctx.moveTo(sx0, sy0);
+            ctx.quadraticCurveTo(cx, cy, sx1, sy1);
+            ctx.stroke();
+
+            // Присоски вдоль средней и верхней части щупальца
+            if (s > 4 && s < segs - 3 && s % 2 === 0) {
+              const ang = Math.atan2(sy1 - sy0, sx1 - sx0) + (curlSign < 0 ? 1 : -1) * Math.PI * 0.5;
+              const sx = cx + Math.cos(ang) * width * 0.42;
+              const sy = cy + Math.sin(ang) * width * 0.42;
+              ctx.fillStyle = `rgba(190, 52, 85, ${(alpha * 0.42).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(sx, sy, Math.max(1.2, width * 0.16), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        });
+
+        ctx.restore();
+
+        // --- ОГРОМНЫЕ ДЕТАЛИЗИРОВАННЫЕ КРАСНЫЕ ГЛАЗА ---
+        const eyeY = toScreenY(4175);
+        const blinkCycle = t % 5.0; // Моргание раз в 5 секунд
+        const blink = blinkCycle > 4.72 ? Math.abs(Math.cos(((blinkCycle - 4.72) / 0.28) * Math.PI)) : 1;
+
+        [-92, 92].forEach((offset, idx) => {
+          const ex = toScreenX(sphereX + offset);
+          const tilt = idx === 0 ? 0.14 : -0.14;
+          const rx = 44 * sc;
+          const ry = Math.max(1.5, 22 * sc * blink);
+
+          // Умеренное тёмно-алое свечение вокруг глаза
+          const glow = ctx.createRadialGradient(ex, eyeY, 4 * sc, ex, eyeY, 95 * sc);
+          glow.addColorStop(0, `rgba(220, 38, 38, ${0.26 * blink})`);
+          glow.addColorStop(0.55, `rgba(127, 29, 29, ${0.11 * blink})`);
+          glow.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, 95 * sc, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(ex, eyeY);
+          ctx.rotate(tilt);
+
+          // Заострённый хищный разрез глаза
+          ctx.beginPath();
+          ctx.moveTo(-rx, 0);
+          ctx.quadraticCurveTo(0, -ry * 1.45, rx, 0);
+          ctx.quadraticCurveTo(0, ry * 1.45, -rx, 0);
+          ctx.closePath();
+
+          // Радужка с градиентом
+          const irisGrad = ctx.createRadialGradient(0, 0, 3 * sc, 0, 0, rx);
+          irisGrad.addColorStop(0, 'rgba(248, 113, 113, 0.85)');
+          irisGrad.addColorStop(0.42, 'rgba(220, 38, 38, 0.78)');
+          irisGrad.addColorStop(0.8, 'rgba(127, 29, 29, 0.86)');
+          irisGrad.addColorStop(1, 'rgba(30, 6, 12, 0.95)');
+          ctx.fillStyle = irisGrad;
+          ctx.fill();
+
+          // Клип по форме глаза для волокон, зрачка, блика и тени века
+          ctx.clip();
+
+          // Радиальные волокна радужки
+          ctx.strokeStyle = 'rgba(254, 202, 202, 0.18)';
+          ctx.lineWidth = Math.max(0.7, 1.1 * sc);
+          for (let f = 0; f < 16; f++) {
+            const fa = (f / 16) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(fa) * 6 * sc, Math.sin(fa) * 6 * sc);
+            ctx.lineTo(Math.cos(fa) * rx * 0.95, Math.sin(fa) * rx * 0.95);
+            ctx.stroke();
+          }
+
+          // Щелевидный зрачок, следящий за курсором мыши
+          const lookAng = Math.atan2(mouse.y - eyeY, mouse.x - ex) - tilt;
+          const px = Math.cos(lookAng) * Math.min(11 * sc, Math.hypot(mouse.x - ex, mouse.y - eyeY) * 0.04);
+          const py = Math.sin(lookAng) * Math.min(5 * sc, Math.hypot(mouse.x - ex, mouse.y - eyeY) * 0.025);
+
+          ctx.fillStyle = '#050208';
+          ctx.beginPath();
+          ctx.ellipse(px, py, 4.8 * sc, Math.max(1.5, ry * 0.92), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Влажный блик
+          if (blink > 0.35) {
+            ctx.fillStyle = 'rgba(255, 241, 242, 0.52)';
+            ctx.beginPath();
+            ctx.ellipse(px - 6 * sc, py - 4 * sc, 3.5 * sc, 1.8 * sc, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Тень верхнего века
+          const lidShadow = ctx.createLinearGradient(0, -ry * 1.4, 0, ry * 0.3);
+          lidShadow.addColorStop(0, 'rgba(2, 2, 8, 0.82)');
+          lidShadow.addColorStop(1, 'rgba(2, 2, 8, 0)');
+          ctx.fillStyle = lidShadow;
+          ctx.fillRect(-rx, -ry * 1.5, rx * 2, ry * 1.8);
+
+          ctx.restore();
+        });
+
+        // Плотный слой тёмного тумана поверх глаз для глубокого приглушения во мраке
+        const baseMist = ctx.createRadialGradient(toScreenX(sphereX), eyeY, 20 * sc, toScreenX(sphereX), eyeY, 250 * sc);
+        baseMist.addColorStop(0, 'rgba(2, 3, 10, 0.56)');
+        baseMist.addColorStop(0.65, 'rgba(2, 3, 10, 0.34)');
+        baseMist.addColorStop(1, 'rgba(2, 3, 10, 0)');
+        ctx.fillStyle = baseMist;
+        ctx.beginPath();
+        ctx.arc(toScreenX(sphereX), eyeY, 250 * sc, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let m = 0; m < 4; m++) {
+          const fx = toScreenX(sphereX + Math.sin(t * 0.28 + m * 1.7) * 145);
+          const fy = eyeY + Math.cos(t * 0.22 + m * 1.5) * 26 * sc;
+          const fr = (195 + m * 35) * sc;
+          const fog = ctx.createRadialGradient(fx, fy, 12 * sc, fx, fy, fr);
+          fog.addColorStop(0, 'rgba(2, 3, 10, 0.55)');
+          fog.addColorStop(1, 'rgba(2, 3, 10, 0)');
+          ctx.fillStyle = fog;
+          ctx.beginPath();
+          ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Главный цикл анимации (60 FPS)
+      function frame(now) {
+        updateCameraFly(now);
+
+        const t = now * 0.001;
+        const w = viewport.clientWidth;
+        const h = viewport.clientHeight;
+        const topY = -camera.y / camera.scale;
+        const botY = (h - camera.y) / camera.scale;
+
+        drawOcean(w, h);
+        drawIceberg(topY, botY);
+        drawSurfaceAndRays(w, t, topY, botY);
+        drawEcosystem(t, topY, botY);
+        drawKraken(t, topY, botY);
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    /* =====================================================================
        ЗАПУСК ПРИЛОЖЕНИЯ
        ===================================================================== */
     window.addEventListener('load', () => {
       renderTree();
-      centerCameraOn(700, 340, 0.92, false);
+      flyCameraTo(700, 340, 0.92, 0);
+      startLiveBackground();
     });
   </script>
 </body>
