@@ -213,6 +213,28 @@
     .drag-handle:active {
       cursor: grabbing;
     }
+
+    /* Режим съёмки (Cinema Mode — клавиша C) */
+    .hud-fade {
+      transition: opacity 0.6s ease;
+    }
+    body.cinema-mode .hud-fade {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.cinema-mode header * {
+      pointer-events: none !important;
+    }
+    body.cinema-mode #toast {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.cinema-mode #viewport {
+      cursor: default;
+    }
+    body.cinema-mode #nodesLayer .skill-node {
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="h-screen w-screen overflow-hidden relative">
@@ -220,7 +242,7 @@
   <!-- =====================================================================
        ВЕРХНЯЯ ПАНЕЛЬ (HUD): название, прогресс, кнопка сброса
        ===================================================================== -->
-  <header class="fixed top-0 left-0 right-0 z-40 pointer-events-none p-3 sm:p-4 flex flex-wrap items-start justify-between gap-3">
+  <header class="hud-fade fixed top-0 left-0 right-0 z-40 pointer-events-none p-3 sm:p-4 flex flex-wrap items-start justify-between gap-3">
     <!-- Логотип и прогресс -->
     <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-4 py-2.5 shadow-xl flex items-center gap-4">
       <div>
@@ -257,7 +279,7 @@
   <!-- =====================================================================
        НИЖНЯЯ ПАНЕЛЬ УПРАВЛЕНИЯ КАМЕРОЙ
        ===================================================================== -->
-  <div class="fixed bottom-4 right-4 z-40 flex flex-col gap-2">
+  <div class="hud-fade fixed bottom-4 right-4 z-40 flex flex-col gap-2">
     <button id="btnZoomIn" title="Приблизить" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-lg shadow-lg flex items-center justify-center transition cursor-pointer">+</button>
     <button id="btnZoomOut" title="Отдалить" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-lg shadow-lg flex items-center justify-center transition cursor-pointer">−</button>
     <button id="btnCenter" title="Центрировать на старте" class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-300 shadow-lg flex items-center justify-center transition cursor-pointer">
@@ -269,7 +291,7 @@
   </div>
 
   <!-- Подсказка внизу слева -->
-  <div class="fixed bottom-4 left-4 z-40 pointer-events-none hidden sm:block">
+  <div class="hud-fade fixed bottom-4 left-4 z-40 pointer-events-none hidden sm:block">
     <div class="bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-400">
       Перетаскивайте карту мышью • Колесико — масштаб • Клик по узлу — открыть тему
     </div>
@@ -4713,6 +4735,12 @@
     }
 
     viewport.addEventListener('pointerdown', (e) => {
+      if (cinemaMode.active) {
+        suppressCinemaClick = Boolean(e.target.closest('.skill-node'));
+        exitCinemaMode();
+      } else {
+        suppressCinemaClick = false;
+      }
       flyAnim = null;
       didDrag = false;
       if (e.target.closest('.skill-node')) return;
@@ -4725,6 +4753,18 @@
         viewport.setPointerCapture(e.pointerId);
       } catch (_) {}
     });
+
+    viewport.addEventListener(
+      'click',
+      (e) => {
+        if (suppressCinemaClick) {
+          suppressCinemaClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      true
+    );
 
     viewport.addEventListener('pointermove', (e) => {
       if (!isPanning) return;
@@ -4761,6 +4801,9 @@
       'wheel',
       (e) => {
         e.preventDefault();
+        if (cinemaMode.active) {
+          exitCinemaMode();
+        }
         flyAnim = null;
         const rect = viewport.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;
@@ -6124,12 +6167,88 @@
       showToast('Прогресс сброшен', true);
     });
 
+    /* =====================================================================
+       РЕЖИМ СЪЁМКИ (CINEMA MODE — КЛАВИША C)
+       ===================================================================== */
+    let suppressCinemaClick = false;
+    const cinemaMode = {
+      active: false,
+      startTime: 0,
+      diveDuration: 27000,
+      pauseDuration: 6000,
+      startX: 700,
+      endX: 680,
+      startY: 260,
+      endY: 4020,
+      scale: 0.92
+    };
+
+    function enterCinemaMode() {
+      if (!topicModal.classList.contains('hidden') || !resetModal.classList.contains('hidden')) return;
+      flyAnim = null;
+      isPanning = false;
+      didDrag = false;
+      clearHoverHighlight();
+
+      camera.scale = cinemaMode.scale;
+      camera.x = viewport.clientWidth / 2 - cinemaMode.startX * camera.scale;
+      camera.y = viewport.clientHeight / 2 - cinemaMode.startY * camera.scale;
+      applyCameraTransform();
+
+      cinemaMode.active = true;
+      cinemaMode.startTime = performance.now();
+      document.body.classList.add('cinema-mode');
+    }
+
+    function exitCinemaMode() {
+      if (!cinemaMode.active) return;
+      cinemaMode.active = false;
+      document.body.classList.remove('cinema-mode');
+    }
+
+    function updateCinemaMode(now, mouse) {
+      if (!cinemaMode.active) return;
+      const elapsed = Math.max(0, now - cinemaMode.startTime);
+      const p = Math.min(1, elapsed / cinemaMode.diveDuration);
+      const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+      const worldX = cinemaMode.startX + (cinemaMode.endX - cinemaMode.startX) * ease;
+      const worldY = cinemaMode.startY + (cinemaMode.endY - cinemaMode.startY) * ease;
+
+      camera.scale = cinemaMode.scale;
+      camera.x = viewport.clientWidth / 2 - worldX * camera.scale;
+      camera.y = viewport.clientHeight / 2 - worldY * camera.scale;
+      applyCameraTransform();
+
+      // Виртуальный курсор по мягкой восьмёрке в видимой области экрана
+      const ct = elapsed * 0.001;
+      const vw = viewport.clientWidth || window.innerWidth;
+      const vh = viewport.clientHeight || window.innerHeight;
+      mouse.x = vw * 0.5 + Math.sin(ct * 0.65) * (vw * 0.24);
+      mouse.y = vh * 0.5 + Math.sin(ct * 1.3) * (vh * 0.18);
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!resetModal.classList.contains('hidden')) {
           resetModal.classList.add('hidden');
         } else if (!topicModal.classList.contains('hidden')) {
           closeTopicModal();
+        } else if (cinemaMode.active) {
+          exitCinemaMode();
+        }
+        return;
+      }
+
+      const isCKey = e.code === 'KeyC' || e.key === 'c' || e.key === 'C' || e.key === 'с' || e.key === 'С';
+      if (isCKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        if (topicModal.classList.contains('hidden') && resetModal.classList.contains('hidden')) {
+          e.preventDefault();
+          if (cinemaMode.active) {
+            exitCinemaMode();
+          } else {
+            enterCinemaMode();
+          }
         }
       }
     });
@@ -6149,6 +6268,7 @@
       const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
       window.addEventListener('mousemove', (e) => {
+        if (cinemaMode.active) return;
         mouse.x = e.clientX;
         mouse.y = e.clientY;
       });
@@ -7152,6 +7272,7 @@
       // Главный цикл анимации (60 FPS)
       function frame(now) {
         updateCameraFly(now);
+        updateCinemaMode(now, mouse);
 
         const t = now * 0.001;
         const w = viewport.clientWidth;
