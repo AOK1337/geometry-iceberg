@@ -326,7 +326,7 @@
           Уровень 1
         </span>
       </div>
-      <div class="absolute left-0 right-0 top-[760px] border-t border-dashed border-indigo-400/25 pointer-events-none">
+      <div class="absolute left-0 right-0 top-[760px] pointer-events-none">
         <span class="inline-block ml-6 -mt-3 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider uppercase text-indigo-300/80 bg-[#050d1c] rounded-full border border-indigo-400/25">
           Уровень 2
         </span>
@@ -6684,13 +6684,18 @@
           return 'rgb(1,1,4)';
         };
 
-        // 18 опорных точек по высоте экрана обеспечивают плавный переход без резких ступеней
+        // Опорные точки градиента жёстко привязаны к мировым координатам, чтобы не «плавали» при движении камеры
         const grad = ctx.createLinearGradient(0, 0, 0, h);
-        const steps = 18;
-        for (let i = 0; i <= steps; i++) {
-          const f = i / steps;
-          grad.addColorStop(f, sampleColor(topY + (botY - topY) * f));
+        const span = botY - topY || 1;
+        grad.addColorStop(0, sampleColor(topY));
+        for (let i = 0; i < oceanStops.length; i++) {
+          const stop = oceanStops[i];
+          if (stop.y > topY && stop.y < botY) {
+            const f = Math.max(0.0001, Math.min(0.9999, (stop.y - topY) / span));
+            grad.addColorStop(f, `rgb(${stop.c[0]},${stop.c[1]},${stop.c[2]})`);
+          }
         }
+        grad.addColorStop(1, sampleColor(botY));
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
@@ -6781,8 +6786,6 @@
           strokePath([[495, 315], [475, 520], [515, WATER_Y]], 'rgba(224, 242, 254, 0.42)', 1.6);
           strokePath([[705, 115], [735, 430], [670, WATER_Y]], 'rgba(255, 255, 255, 0.58)', 2.0);
           strokePath([[925, 290], [965, 520], [1020, WATER_Y]], 'rgba(254, 249, 195, 0.48)', 1.5);
-          // Ледяная кромка у самой ватерлинии
-          strokePath([[300, WATER_Y], [1125, WATER_Y]], 'rgba(224, 242, 254, 0.5)', 2.4);
         }
 
         // --- ПОДВОДНАЯ ГЛЫБА (широкая 95..1315px, уходит в глубину до y = 3620) ---
@@ -6946,12 +6949,14 @@
           });
         }
 
-        // Волны на ватерлинии
+        // Волны на ватерлинии (фаза привязана к мировым координатам)
         if (topY < WATER_Y + 80 && botY > WATER_Y - 80) {
           ctx.beginPath();
-          for (let x = 0; x <= w; x += 24) {
-            const wave = Math.sin(x * 0.015 + t * 2.2) * 4 * sc;
-            x === 0 ? ctx.moveTo(x, waterScreenY + wave) : ctx.lineTo(x, waterScreenY + wave);
+          for (let x = 0; x <= w + 12; x += 12) {
+            const px = Math.min(x, w);
+            const wx = (px - camera.x) / sc;
+            const wave = Math.sin(wx * 0.015 + t * 2.2) * 4 * sc;
+            px === 0 ? ctx.moveTo(px, waterScreenY + wave) : ctx.lineTo(px, waterScreenY + wave);
           }
           ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
           ctx.lineWidth = 2.2;
