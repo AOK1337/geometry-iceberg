@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Айсберг геометрии — Прототип (Уровень 1)</title>
 
-  <!-- Tailwind CSS для быстрой и адаптивной верстки -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Предкомпилированный статический Tailwind CSS -->
+  <link rel="stylesheet" href="./styles.css" />
 
   <!-- Шрифт Inter для высокой читаемости -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,6 +19,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
   <style>
+    html,
+    body {
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
     body {
       font-family: 'Inter', sans-serif;
       background-color: #050b14;
@@ -26,6 +32,11 @@
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    #modalScrollBody {
+      touch-action: pan-y;
+      overscroll-behavior: contain;
     }
 
     /* Основной контейнер камеры (фон рисуется в #bgCanvas) */
@@ -242,26 +253,26 @@
   <!-- =====================================================================
        ВЕРХНЯЯ ПАНЕЛЬ (HUD): название, прогресс, кнопка сброса
        ===================================================================== -->
-  <header class="hud-fade fixed top-0 left-0 right-0 z-40 pointer-events-none p-3 sm:p-4 flex flex-wrap items-start justify-between gap-3">
+  <header class="hud-fade fixed top-0 left-0 right-0 z-40 pointer-events-none p-2 sm:p-4 flex items-center justify-between gap-2 sm:gap-3">
     <!-- Логотип и прогресс -->
-    <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-4 py-2.5 shadow-xl flex items-center gap-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]"></span>
-          <h1 class="text-sm sm:text-base font-bold tracking-wide text-slate-100">Айсберг геометрии</h1>
-          <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Прототип</span>
+    <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 shadow-xl flex items-center gap-2.5 sm:gap-4 min-w-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span class="inline-block w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] shrink-0"></span>
+          <h1 class="text-xs sm:text-base font-bold tracking-wide text-slate-100 truncate">Айсберг геометрии</h1>
+          <span class="hidden sm:inline-block text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">Прототип</span>
         </div>
-        <p class="text-xs text-slate-400 mt-0.5">ЕГЭ Профиль (№1, №17) • Уровень 1–6</p>
+        <p class="hidden sm:block text-xs text-slate-400 mt-0.5">ЕГЭ Профиль (№1, №17) • Уровень 1–6</p>
       </div>
-      <div class="h-8 w-px bg-slate-700/70 hidden sm:block"></div>
-      <div class="text-right">
-        <div class="text-xs text-slate-400">Прогресс</div>
-        <div id="progressText" class="text-sm font-bold text-emerald-400">0 / 8</div>
+      <div class="h-6 sm:h-8 w-px bg-slate-700/70 shrink-0"></div>
+      <div class="text-right shrink-0">
+        <div class="text-[10px] sm:text-xs text-slate-400 leading-tight">Прогресс</div>
+        <div id="progressText" class="text-xs sm:text-sm font-bold text-emerald-400 leading-tight">0 / 28</div>
       </div>
     </div>
 
     <!-- Правая панель: легенда и сброс -->
-    <div class="pointer-events-auto flex items-center gap-2">
+    <div class="pointer-events-auto flex items-center gap-2 shrink-0">
       <div class="hidden md:flex items-center gap-3 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3.5 py-2 text-xs text-slate-300 shadow-xl">
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Изучено</span>
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Открыто</span>
@@ -270,8 +281,9 @@
       </div>
 
       <button id="btnResetTrigger"
-        class="bg-slate-900/85 hover:bg-red-950/70 backdrop-blur-md border border-slate-700/70 hover:border-red-500/50 text-slate-300 hover:text-red-200 text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-xl transition cursor-pointer">
-        Сбросить прогресс
+        class="bg-slate-900/85 hover:bg-red-950/70 backdrop-blur-md border border-slate-700/70 hover:border-red-500/50 text-slate-300 hover:text-red-200 text-[11px] sm:text-xs font-medium px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl shadow-xl transition cursor-pointer whitespace-nowrap">
+        <span class="sm:hidden">Сброс</span>
+        <span class="hidden sm:inline">Сбросить прогресс</span>
       </button>
     </div>
   </header>
@@ -4730,28 +4742,72 @@
       if (p >= 1) flyAnim = null;
     }
 
+    function getDefaultScale() {
+      return window.innerWidth < 640 ? 0.72 : 0.92;
+    }
+
     function centerCameraOn(worldX, worldY, targetScale = camera.scale, animated = true) {
       flyCameraTo(worldX, worldY, targetScale, animated ? 650 : 0);
     }
 
+    const activePointers = new Map();
+    const DRAG_THRESHOLD = 7;
+    let didDragResetTimer = null;
+    let isPinching = false;
+    let pinchStartDist = 1;
+    let pinchStartScale = 0.92;
+    let pinchWorldMidX = 0;
+    let pinchWorldMidY = 0;
+    let capturedPointerId = null;
+
+    function initPinchState() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return;
+      isPinching = true;
+      isPanning = false;
+      didDrag = true;
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartScale = camera.scale;
+      const rect = viewport.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      pinchWorldMidX = (midX - camera.x) / camera.scale;
+      pinchWorldMidY = (midY - camera.y) / camera.scale;
+    }
+
     viewport.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
       if (cinemaMode.active) {
         suppressCinemaClick = Boolean(e.target.closest('.skill-node'));
         exitCinemaMode();
       } else {
         suppressCinemaClick = false;
       }
+
       flyAnim = null;
-      didDrag = false;
-      if (e.target.closest('.skill-node')) return;
-      isPanning = true;
-      panStartX = e.clientX;
-      panStartY = e.clientY;
-      camStartX = camera.x;
-      camStartY = camera.y;
-      try {
-        viewport.setPointerCapture(e.pointerId);
-      } catch (_) {}
+      clearTimeout(didDragResetTimer);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1) {
+        isPinching = false;
+        isPanning = true;
+        didDrag = false;
+        panStartX = e.clientX;
+        panStartY = e.clientY;
+        camStartX = camera.x;
+        camStartY = camera.y;
+      } else if (activePointers.size >= 2) {
+        if (capturedPointerId !== null) {
+          try {
+            if (viewport.hasPointerCapture(capturedPointerId)) {
+              viewport.releasePointerCapture(capturedPointerId);
+            }
+          } catch (_) {}
+          capturedPointerId = null;
+        }
+        initPinchState();
+      }
     });
 
     viewport.addEventListener(
@@ -4767,32 +4823,90 @@
     );
 
     viewport.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size >= 2) {
+        if (!isPinching) initPinchState();
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const rect = viewport.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+
+        const nextScale = Math.max(0.42, Math.min(1.5, pinchStartScale * (dist / pinchStartDist)));
+        camera.scale = nextScale;
+        camera.x = midX - pinchWorldMidX * nextScale;
+        camera.y = midY - pinchWorldMidY * nextScale;
+        applyCameraTransform();
+        return;
+      }
+
       if (!isPanning) return;
       const dx = e.clientX - panStartX;
       const dy = e.clientY - panStartY;
-      if (Math.hypot(dx, dy) > 5) {
+
+      if (!didDrag) {
+        if (Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
         didDrag = true;
+        if (capturedPointerId === null) {
+          try {
+            viewport.setPointerCapture(e.pointerId);
+            capturedPointerId = e.pointerId;
+          } catch (_) {}
+        }
       }
+
       camera.x = camStartX + dx;
       camera.y = camStartY + dy;
       applyCameraTransform();
     });
 
-    function finishPan(e) {
-      if (isPanning && e && e.pointerId !== undefined) {
-        try {
-          if (viewport.hasPointerCapture(e.pointerId)) {
-            viewport.releasePointerCapture(e.pointerId);
-          }
-        } catch (_) {}
+    function finishPointer(e) {
+      if (e && e.pointerId !== undefined) {
+        activePointers.delete(e.pointerId);
+        if (capturedPointerId === e.pointerId) {
+          try {
+            if (viewport.hasPointerCapture(e.pointerId)) {
+              viewport.releasePointerCapture(e.pointerId);
+            }
+          } catch (_) {}
+          capturedPointerId = null;
+        }
       }
+
+      if (activePointers.size >= 2) {
+        initPinchState();
+        return;
+      }
+
+      if (activePointers.size === 1) {
+        isPinching = false;
+        isPanning = true;
+        const remaining = Array.from(activePointers.values())[0];
+        panStartX = remaining.x;
+        panStartY = remaining.y;
+        camStartX = camera.x;
+        camStartY = camera.y;
+        return;
+      }
+
+      isPinching = false;
       isPanning = false;
-      didDrag = false;
+      if (didDrag) {
+        clearTimeout(didDragResetTimer);
+        didDragResetTimer = setTimeout(() => {
+          didDrag = false;
+        }, 60);
+      }
     }
 
-    viewport.addEventListener('pointerup', finishPan);
-    viewport.addEventListener('pointercancel', finishPan);
+    viewport.addEventListener('pointerup', finishPointer);
+    viewport.addEventListener('pointercancel', finishPointer);
     window.addEventListener('blur', () => {
+      activePointers.clear();
+      capturedPointerId = null;
+      isPinching = false;
       isPanning = false;
       didDrag = false;
     });
@@ -4841,7 +4955,7 @@
     });
 
     document.getElementById('btnCenter').addEventListener('click', () => {
-      flyCameraTo(700, 340, 0.92, 650);
+      flyCameraTo(700, 340, getDefaultScale(), 650);
     });
 
     /* =====================================================================
@@ -6163,7 +6277,7 @@
       saveProgress();
       renderTree();
       resetModal.classList.add('hidden');
-      centerCameraOn(700, 340, 0.92, true);
+      centerCameraOn(700, 340, getDefaultScale(), true);
       showToast('Прогресс сброшен', true);
     });
 
@@ -6267,11 +6381,13 @@
       const WATER_Y = 755;
       const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
-      window.addEventListener('mousemove', (e) => {
+      const updatePointerCoords = (e) => {
         if (cinemaMode.active) return;
         mouse.x = e.clientX;
         mouse.y = e.clientY;
-      });
+      };
+      window.addEventListener('pointermove', updatePointerCoords, { passive: true });
+      window.addEventListener('pointerdown', updatePointerCoords, { passive: true });
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -7297,7 +7413,7 @@
        ===================================================================== */
     window.addEventListener('load', () => {
       renderTree();
-      flyCameraTo(700, 340, 0.92, 0);
+      flyCameraTo(700, 340, getDefaultScale(), 0);
       startLiveBackground();
     });
   </script>
