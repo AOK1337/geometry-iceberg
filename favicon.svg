@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b2545" />
+      <stop offset="100%" stop-color="#050b14" />
+    </linearGradient>
+    <linearGradient id="uwGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Фон: скруглённый квадрат -->
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="url(#bgGrad)" />
+
+  <!-- Подводная часть айсберга (y = 36..56) -->
+  <polygon points="14,36 50,36 42,48 31,57 19,47" fill="url(#uwGrad)" opacity="0.55" />
+  <polygon points="14,36 32,36 31,57 19,47" fill="#0284c7" opacity="0.45" />
+
+  <!-- Надводная вершина айсберга (y = 10..36) -->
+  <!-- Левая теневая грань -->
+  <polygon points="14,36 22,22 26,26 32,10 34,27 31,36" fill="#bae6fd" />
+  <polygon points="14,36 22,22 25,36" fill="#7dd3fc" />
+  <!-- Правая солнечная грань -->
+  <polygon points="32,10 41,24 44,21 50,36 31,36 34,27" fill="#f8fafc" />
+
+  <!-- Ватерлиния (y = 36) -->
+  <path d="M 6 36 Q 19 34, 32 36 T 58 36" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" />
+</svg>
