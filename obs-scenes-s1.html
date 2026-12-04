@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Айсберг геометрии — OBS Scenes (Сезон 1: Уровни 1–3)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #e11d48;
+      --accent-soft: rgba(225, 29, 72, 0.16);
+      --blue: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .workspace {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      padding: 24px 32px;
+    }
+
+    /* Контейнер сцены ровно 540x960 для захвата OBS */
+    .stage-wrap {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+    }
+
+    .stage-frame {
+      width: 540px;
+      height: 960px;
+      background: #ffffff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas#stage {
+      display: block;
+      width: 540px;
+      height: 960px;
+    }
+
+    /* Панель управления справа от сцены (вне области захвата OBS) */
+    .hud {
+      width: 390px;
+      flex: 0 0 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hud-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .hud-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      white-space: nowrap;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .series-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .series-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.45);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .series-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: #475569;
+    }
+
+    .series-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .series-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex: 0 0 22px;
+    }
+
+    .series-btn.active .series-num {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .series-name {
+      flex: 1;
+      line-height: 1.25;
+    }
+
+    .series-steps-count {
+      font-size: 11px;
+      color: var(--muted);
+      flex: 0 0 auto;
+    }
+
+    .step-controls {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ctrl-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: #273549;
+      border-color: #64748b;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.primary:hover:not(:disabled) {
+      background: #be123c;
+      border-color: #be123c;
+    }
+
+    .step-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .step-pill {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: #334155;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s ease;
+    }
+
+    .step-pill.done {
+      background: rgba(225, 29, 72, 0.5);
+    }
+
+    .step-pill.active {
+      background: var(--accent);
+    }
+
+    .step-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    .step-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      min-height: 38px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .toggle-left input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .actions-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.12);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .export-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    .hotkeys-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      align-items: center;
+    }
+
+    .scale-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.65);
+    }
+
+    .scale-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn.active {
+      color: #ffffff;
+      border-color: var(--blue);
+      background: rgba(56, 189, 248, 0.15);
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace">
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage-frame">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="hud" aria-label="Панель управления сценами OBS">
+      <div class="card">
+        <div class="hud-header">
+          <div>
+            <h1 class="hud-title">Айсберг геометрии</h1>
+            <p class="hud-subtitle">Сезон 1 · Уровни 1–3 · OBS 9:16</p>
+          </div>
+          <span class="badge">540×960</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Серии (клавиши 1–6)</div>
+        <div class="series-grid" id="seriesList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Управление шагами</div>
+        <div class="step-controls">
+          <button class="ctrl-btn" id="btnPrev" title="Предыдущий шаг (←)">← Назад</button>
+          <button class="ctrl-btn" id="btnReplay" title="Перезапустить шаг (R)">↻ R</button>
+          <button class="ctrl-btn primary" id="btnNext" title="Следующий шаг (Space / →)">Далее →</button>
+        </div>
+        <div class="step-pills" id="stepPills"></div>
+        <div class="step-meta">
+          <span id="stepCounter">Шаг 1 из 5</span>
+          <span id="seriesBadge">Серия 1</span>
+        </div>
+        <p class="step-desc" id="stepDesc"></p>
+      </div>
+
+      <div class="card actions-col">
+        <label class="toggle-row">
+          <span class="toggle-left">
+            <input type="checkbox" id="chkSafeZones" checked />
+            <span>Показать направляющие Safe Zones</span>
+          </span>
+          <span class="kbd">G</span>
+        </label>
+
+        <button class="export-btn" id="btnExport">
+          Сохранить кадр в PNG (1080×1920)
+        </button>
+
+        <div class="scale-row">
+          <span>Масштаб превью:</span>
+          <div class="scale-btns">
+            <button class="mini-btn active" id="btnScale100">100% (OBS)</button>
+            <button class="mini-btn" id="btnScaleFit">Вместить</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Горячие клавиши</div>
+        <div class="hotkeys-grid">
+          <span><span class="kbd">Space</span> / <span class="kbd">→</span></span><span>Следующий шаг</span>
+          <span><span class="kbd">←</span></span><span>Предыдущий шаг</span>
+          <span><span class="kbd">R</span></span><span>Перезапустить текущий шаг</span>
+          <span><span class="kbd">1</span>–<span class="kbd">6</span></span><span>Переключить серию</span>
+          <span><span class="kbd">G</span></span><span>Вкл/выкл Safe Zones</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // Константы компоновки 9:16 и Safe Zones
+      // ============================================================
+      const LOGICAL_W = 540;
+      const LOGICAL_H = 960;
+      const SAFE = {
+        xMin: 15,
+        xMax: 460,
+        yMin: 270,
+        yMax: 750,
+        cx: 237.5,
+        cy: 510
+      };
+
+      const COLORS = {
+        bg: '#FFFFFF',
+        ink: '#111111',
+        red: '#e11d48',
+        redFill: 'rgba(225, 29, 72, 0.18)',
+        gray: '#64748b',
+        grayFill: 'rgba(17, 17, 17, 0.06)',
+        green: '#16a34a',
+        greenFill: 'rgba(22, 163, 74, 0.14)',
+        iceFill: 'rgba(14, 165, 233, 0.08)',
+        iceDeepFill: 'rgba(15, 23, 42, 0.06)'
+      };
+
+      const TRANSITION_MS = 450;
+
+      // ============================================================
+      // Состояние плеера
+      // ============================================================
+      const state = {
+        seriesIdx: 0,
+        stepIdx: 0,
+        prevStepIdx: 0,
+        showSafeZones: true,
+        fitScale: false,
+        animStartTime: performance.now(),
+        t: 1,
+        elapsed: 0
+      };
+
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      // ============================================================
+      // Математические и чертёжные утилиты
+      // ============================================================
+      const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+      const deg2rad = (d) => (d * Math.PI) / 180;
+      const normAngle = (a) => {
+        let r = a % (Math.PI * 2);
+        if (r <= -Math.PI) r += Math.PI * 2;
+        if (r > Math.PI) r -= Math.PI * 2;
+        return r;
+      };
+
+      function mixHex(hex1, hex2, t) {
+        const parse = (h) => [
+          parseInt(h.slice(1, 3), 16),
+          parseInt(h.slice(3, 5), 16),
+          parseInt(h.slice(5, 7), 16)
+        ];
+        const [r1, g1, b1] = parse(hex1);
+        const [r2, g2, b2] = parse(hex2);
+        const k = clamp01(t);
+        const r = Math.round(lerp(r1, r2, k));
+        const g = Math.round(lerp(g1, g2, k));
+        const b = Math.round(lerp(b1, b2, k));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function mixRgba(rgba1, rgba2, t) {
+        const k = clamp01(t);
+        const r = Math.round(lerp(rgba1[0], rgba2[0], k));
+        const g = Math.round(lerp(rgba1[1], rgba2[1], k));
+        const b = Math.round(lerp(rgba1[2], rgba2[2], k));
+        const a = lerp(rgba1[3], rgba2[3], k);
+        return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+      }
+
+      // Белая защитная обводка (6px) перед заливкой любого текста
+      function drawText(c, text, x, y, opts = {}) {
+        const {
+          size = 20,
+          weight = '700',
+          color = COLORS.ink,
+          align = 'center',
+          baseline = 'middle',
+          alpha = 1,
+          strokeWidth = 6,
+          family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+        } = opts;
+        if (alpha <= 0.01) return;
+        c.save();
+        c.globalAlpha *= alpha;
+        c.font = `${weight} ${size}px ${family}`;
+        c.textAlign = align;
+        c.textBaseline = baseline;
+        c.strokeStyle = '#FFFFFF';
+        c.lineWidth = strokeWidth;
+        c.lineJoin = 'round';
+        c.miterLimit = 2;
+        c.strokeText(text, x, y);
+        c.fillStyle = color;
+        c.fillText(text, x, y);
+        c.restore();
+      }
+
+      function drawLine(c, x1, y1, x2, y2, opts = {}) {
+        const {
+          color = COLORS.ink,
+          width = 3.5,
+          dashed = false,
+          dash = [8, 6],
+          alpha = 1
+        } = opts;
+        if (alpha <= 0.01) return;
+        c.save();
+        c.globalAlpha *= alpha;
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        if (dashed) {
+          c.setLineDash(dash);
+        }
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2, y2);
+        c.stroke();
+        c.restore();
+      }
+
+      function drawPoint(c, x, y, opts = {}) {
+        const { r = 4.5, color = COLORS.ink, alpha = 1 } = opts;
+        if (alpha <= 0.01) return;
+        c.save();
+        c.globalAlpha *= alpha;
+        c.fillStyle = color;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function drawPolygon(c, pts, opts = {}) {
+        const {
+          stroke = COLORS.ink,
+          width = 3.5,
+          fill = null,
+          dashed = false,
+          dash = [8, 6],
+          alpha = 1
+        } = opts;
+        if (alpha <= 0.01 || pts.length < 2) return;
+        c.save();
+        c.globalAlpha *= alpha;
+        c.beginPath();
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          c.lineTo(pts[i][0], pts[i][1]);
+        }
+        c.closePath();
+        if (fill) {
+          c.fillStyle = fill;
+          c.fill();
+        }
+        if (stroke) {
+          c.strokeStyle = stroke;
+          c.lineWidth = width;
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          if (dashed) c.setLineDash(dash);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Отрисовка меньшего угла (< 180°) по двум направлениям (в радианах)
+      function drawMinorAngle(c, cx, cy, r, ang1, ang2, opts = {}) {
+        const {
+          stroke = COLORS.red,
+          fill = COLORS.redFill,
+          width = 2.8,
+          alpha = 1,
+          arcs = 1,
+          label = null,
+          labelR = r + 24,
+          labelColor = stroke,
+          labelSize = 18
+        } = opts;
+        if (alpha <= 0.01) return;
+        const diff = normAngle(ang2 - ang1);
+        const ccw = diff < 0;
+        const end = ang1 + diff;
+
+        c.save();
+        c.globalAlpha *= alpha;
+        if (fill) {
+          c.fillStyle = fill;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.arc(cx, cy, r, ang1, end, ccw);
+          c.closePath();
+          c.fill();
+        }
+        if (stroke) {
+          c.strokeStyle = stroke;
+          c.lineWidth = width;
+          c.lineCap = 'round';
+          for (let i = 0; i < arcs; i++) {
+            const ri = r - i * 6;
+            if (ri <= 4) break;
+            c.beginPath();
+            c.arc(cx, cy, ri, ang1, end, ccw);
+            c.stroke();
+          }
+        }
+        c.restore();
+
+        if (label) {
+          const mid = ang1 + diff / 2;
+          const lx = cx + Math.cos(mid) * labelR;
+          const ly = cy + Math.sin(mid) * labelR;
+          drawText(c, label, lx, ly, {
+            size: labelSize,
+            color: labelColor,
+            alpha
+          });
+        }
+      }
+
+      // Явный сектор от start до end по заданному направлению (в т.ч. для 180°)
+      function drawArcSector(c, cx, cy, r, startAng, endAng, ccw, opts = {}) {
+        const {
+          stroke = COLORS.red,
+          fill = COLORS.redFill,
+          width = 2.8,
+          alpha = 1,
+          label = null,
+          labelR = r + 24,
+          labelColor = stroke,
+          labelSize = 18
+        } = opts;
+        if (alpha <= 0.01) return;
+        c.save();
+        c.globalAlpha *= alpha;
+        if (fill) {
+          c.fillStyle = fill;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.arc(cx, cy, r, startAng, endAng, ccw);
+          c.closePath();
+          c.fill();
+        }
+        if (stroke) {
+          c.strokeStyle = stroke;
+          c.lineWidth = width;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.arc(cx, cy, r, startAng, endAng, ccw);
+          c.stroke();
+        }
+        c.restore();
+
+        if (label) {
+          let span = endAng - startAng;
+          if (!ccw && span < 0) span += Math.PI * 2;
+          if (ccw && span > 0) span -= Math.PI * 2;
+          const mid = startAng + span / 2;
+          drawText(c, label, cx + Math.cos(mid) * labelR, cy + Math.sin(mid) * labelR, {
+            size: labelSize,
+            color: labelColor,
+            alpha
+          });
+        }
+      }
+
+      // Прямой угол (квадратик 90°)
+      function drawRightAngle(c, cx, cy, u1x, u1y, u2x, u2y, size = 16, opts = {}) {
+        const {
+          stroke = COLORS.ink,
+          fill = null,
+          width = 2.5,
+          alpha = 1
+        } = opts;
+        if (alpha <= 0.01) return;
+        const p1x = cx + u1x * size;
+        const p1y = cy + u1y * size;
+        const p2x = cx + (u1x + u2x) * size;
+        const p2y = cy + (u1y + u2y) * size;
+        const p3x = cx + u2x * size;
+        const p3y = cy + u2y * size;
+
+        c.save();
+        c.globalAlpha *= alpha;
+        if (fill) {
+          c.fillStyle = fill;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.lineTo(p1x, p1y);
+          c.lineTo(p2x, p2y);
+          c.lineTo(p3x, p3y);
+          c.closePath();
+          c.fill();
+        }
+        c.strokeStyle = stroke;
+        c.lineWidth = width;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(p1x, p1y);
+        c.lineTo(p2x, p2y);
+        c.lineTo(p3x, p3y);
+        c.stroke();
+        c.restore();
+      }
+
+      // Штрихи равенства на отрезке
+      function drawTicks(c, x1, y1, x2, y2, count = 1, opts = {}) {
+        const { color = COLORS.ink, width = 2.8, len = 8, gap = 6, alpha = 1 } = opts;
+        if (alpha <= 0.01) return;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d;
+        const uy = dy / d;
+        const nx = -uy;
+        const ny = ux;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const startOffset = -((count - 1) * gap) / 2;
+
+        for (let i = 0; i < count; i++) {
+          const off = startOffset + i * gap;
+          const px = mx + ux * off;
+          const py = my + uy * off;
+          drawLine(c, px - nx * len, py - ny * len, px + nx * len, py + ny * len, {
+            color,
+            width,
+            alpha
+          });
+        }
+      }
+
+      // Стрелочка параллельности на отрезке
+      function drawParallelMarks(c, x1, y1, x2, y2, count = 1, opts = {}) {
+        const { color = COLORS.ink, width = 2.5, size = 7, alpha = 1 } = opts;
+        if (alpha <= 0.01) return;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d;
+        const uy = dy / d;
+        const nx = -uy;
+        const ny = ux;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        c.save();
+        c.globalAlpha *= alpha;
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        for (let i = 0; i < count; i++) {
+          const off = (i - (count - 1) / 2) * 7;
+          const tipX = mx + ux * (off + 3);
+          const tipY = my + uy * (off + 3);
+          c.beginPath();
+          c.moveTo(tipX - ux * size + nx * size * 0.7, tipY - uy * size + ny * size * 0.7);
+          c.lineTo(tipX, tipY);
+          c.lineTo(tipX - ux * size - nx * size * 0.7, tipY - uy * size - ny * size * 0.7);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      function drawArrow(c, x1, y1, x2, y2, opts = {}) {
+        const { color = COLORS.red, width = 3.5, head = 13, alpha = 1 } = opts;
+        if (alpha <= 0.01) return;
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        drawLine(c, x1, y1, x2 - Math.cos(ang) * (head * 0.5), y2 - Math.sin(ang) * (head * 0.5), {
+          color,
+          width,
+          alpha
+        });
+        c.save();
+        c.globalAlpha *= alpha;
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(x2, y2);
+        c.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+        c.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      // ============================================================
+      // Определение всех 6 серий и их шагов
+      // ============================================================
+      const SERIES = [
+        {
+          id: 1,
+          title: 'База углов и параллельные прямые',
+          steps: [
+            {
+              desc: 'Две пересекающиеся прямые: острый угол 30° и смежный тупой угол 150° выделены красным (развёрнутый угол 180°).'
+            },
+            {
+              desc: 'Вертикальный угол 30° напротив вспыхивает красным; тупой угол 150° переходит в нейтрально-серый.'
+            },
+            {
+              desc: 'Параллельный перенос прямой вниз: верхние красные углы 30° дублируются на нижнюю прямую.'
+            },
+            {
+              desc: 'Все 4 острых угла подсвечены красным (30°), все 4 тупых — нейтрально-серым (150°).'
+            },
+            {
+              desc: 'Прототип №1 ЕГЭ: даны параллельные прямые и секущая, верхний острый 38°, нижний тупой ? → 142°.'
+            }
+          ],
+          render: renderSeries1
+        },
+        {
+          id: 2,
+          title: 'Треугольник и сумма углов 180°',
+          steps: [
+            {
+              desc: 'Треугольник ABC (A — левый нижний, B — верхний, C — правый нижний).'
+            },
+            {
+              desc: 'Через вершину B проводится пунктирная прямая DE ∥ AC.'
+            },
+            {
+              desc: 'Углы при основании α и β выделяются красным и переносятся как накрест лежащие к вершине B.'
+            },
+            {
+              desc: 'Углы α, γ, β у вершины B объединяются в единую дугу 180° вдоль прямой DE; снизу формула α + γ + β = 180°.'
+            },
+            {
+              desc: 'Прототип №1 ЕГЭ: равнобедренный △ABC (AB = BC), внешний угол ∠BCD = 115°. Находим ∠BCA = 65°, ∠BAC = 65°, ∠ABC = 50°.'
+            }
+          ],
+          render: renderSeries2
+        },
+        {
+          id: 3,
+          title: 'Все площади через разрезание прямоугольника',
+          steps: [
+            {
+              desc: 'Прямоугольник ABCD с основанием a, высотой h и формулой S = a · h.'
+            },
+            {
+              desc: 'Слева красным пунктиром отрезается треугольник и сдвигается вправо — получается параллелограмм с той же площадью S = a · h.'
+            },
+            {
+              desc: 'Диагональ делит параллелограмм пополам; одна половина затемняется, формула меняется на S = ½ · a · h.'
+            },
+            {
+              desc: 'Трапеция ABCD с верхним основанием a, нижним основанием b и высотой h.'
+            },
+            {
+              desc: 'Красная диагональ AC делит трапецию на два треугольника с высотой h и основаниями a и b: S = (a + b) / 2 · h.'
+            }
+          ],
+          render: renderSeries3
+        },
+        {
+          id: 4,
+          title: 'Прямоугольный треугольник и sin/cos',
+          steps: [
+            {
+              desc: 'Прямоугольный △ABC (∠C = 90°), катеты a, b, гипотенуза c и теорема Пифагора a² + b² = c².'
+            },
+            {
+              desc: 'Египетский треугольник со сторонами 3, 4 и красной гипотенузой 5.'
+            },
+            {
+              desc: 'Целевой острый угол A и противолежащий катет BC выделены красным: sin A = BC / AB (противолежащий).'
+            },
+            {
+              desc: 'Угол A остаётся красным, прилежащий катет AC выделяется красным: cos A = AC / AB (прилежащий).'
+            },
+            {
+              desc: 'Прототип №1 ЕГЭ: △ABC (∠C = 90°), AB = 10, sin A = 0.6. Искомый катет BC = 10 · 0.6 = 6.'
+            }
+          ],
+          render: renderSeries4
+        },
+        {
+          id: 5,
+          title: 'Окружность без паники',
+          steps: [
+            {
+              desc: 'Окружность с центром O, хорда AB, центральный угол ∠AOB = 80° выделен красным.'
+            },
+            {
+              desc: 'На верхней дуге появляется точка C, хорды AC и BC, вписанный угол ∠ACB = 40° (ровно вдвое меньше центрального).'
+            },
+            {
+              desc: 'Точка C скользит по верхней дуге в реальном времени — стороны перестраиваются, но ∠ACB = 40° не меняется.'
+            },
+            {
+              desc: 'Частный случай: хорда AB проходит через центр O (диаметр), центральный угол разворачивается в 180°.'
+            },
+            {
+              desc: 'Вписанный угол ∠ACB, опирающийся на диаметр AB, превращается в прямой угол 90°.'
+            }
+          ],
+          render: renderSeries5
+        },
+        {
+          id: 6,
+          title: 'Финал сезона и сборка Задания №1',
+          steps: [
+            {
+              desc: 'Комбинированный прототип №1 ЕГЭ: окружность с центром O, AB — диаметр, ∠CAB = 32°, угол при B равен ?.'
+            },
+            {
+              desc: 'Шаг 1: AB — диаметр, поэтому вписанный угол ∠ACB = 90° вспыхивает красным.'
+            },
+            {
+              desc: 'Шаг 2: по сумме углов треугольника вычисляем ∠CBA = 90° − 32° = 58°.'
+            },
+            {
+              desc: 'Финал сезона: Уровни 1–3 отмечены как «Изучено (№1 ЕГЭ)», красная стрелка ведёт к Уровню 4 (Задание №17).'
+            }
+          ],
+          render: renderSeries6
+        }
+      ];
+
+      // ============================================================
+      // СЕРИЯ 1: База углов и параллельные прямые
+      // ============================================================
+      function renderSeries1(c, step, prevStep, t, elapsed, isExport) {
+        const RED = [225, 29, 72];
+        const GRAY = [100, 116, 139];
+        const RED_FILL = [225, 29, 72, 0.18];
+        const GRAY_FILL = [17, 17, 17, 0.06];
+
+        if (step < 4) {
+          // Угол 30°: tan(30°) = 0.57735
+          const theta = deg2rad(30);
+          const slope = Math.tan(theta);
+
+          // Плавное позиционирование: в шагах 0-1 перекрестие по центру (238, 495),
+          // с шага 2 верхняя прямая y=435, перекрестие P1=(332, 435), P2=(141, 545)
+          const singleX = 238;
+          const singleY = 495;
+          const dualP1x = 332;
+          const dualP1y = 435;
+          const dualP2x = 141;
+          const dualP2y = 545;
+
+          const layoutBlend = step >= 2 ? (prevStep < 2 ? t : 1) : (prevStep >= 2 ? 1 - t : 0);
+          const p1x = lerp(singleX, dualP1x, layoutBlend);
+          const p1y = lerp(singleY, dualP1y, layoutBlend);
+
+          const xMin = 45;
+          const xMax = 435;
+
+          // Секущая через P1 под углом -30°
+          const tx1 = xMin;
+          const ty1 = p1y + (p1x - xMin) * slope;
+          const tx2 = xMax;
+          const ty2 = p1y - (xMax - p1x) * slope;
+
+          // Направления лучей из любого перекрестия:
+          const A_R = 0;
+          const A_TR = -theta;
+          const A_L = Math.PI;
+          const A_BL = Math.PI - theta;
+
+          // Цвета в шагах 0..3
+          // Шаг 0: острый 30° (top-right) красный, тупой 150° (top-left) красный
+          // Шаг 1: 150° -> серый, вертикальный 30° (bottom-left) -> красный
+          // Шаг 2: верхние красные 30° переносятся вниз на нижнюю прямую
+          // Шаг 3: все 4 острых красные (30°), все 4 тупых серые (150°)
+          const obtuseRedAmt =
+            step === 0 ? (prevStep === 1 ? t : 1) :
+            step === 1 ? (prevStep === 0 ? 1 - t : 0) : 0;
+
+          const obtuseAlpha =
+            step === 0 ? 1 :
+            step === 1 ? 1 :
+            step === 2 ? (prevStep === 1 ? 1 - t : prevStep === 3 ? 1 - t : 0) :
+            step === 3 ? (prevStep === 2 ? t : 1) : 0;
+
+          const p1ObtuseColor = mixRgba([...GRAY, 1], [...RED, 1], obtuseRedAmt);
+          const p1ObtuseFill = mixRgba(GRAY_FILL, RED_FILL, obtuseRedAmt);
+
+          const p1VertAlpha =
+            step === 0 ? (prevStep >= 1 ? 1 - t : 0) :
+            step === 1 ? (prevStep === 0 ? t : 1) : 1;
+
+          // Прогресс параллельного переноса нижней прямой
+          const slideP = step >= 2 ? (prevStep < 2 ? t : 1) : (prevStep >= 2 ? 1 - t : 0);
+          const p2x = lerp(p1x, dualP2x, slideP);
+          const p2y = lerp(p1y, dualP2y, slideP);
+
+          // Сектора верхнего перекрестия P1
+          // Верхний острый 30° (справа сверху)
+          drawMinorAngle(c, p1x, p1y, 44, A_R, A_TR, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            label: '30°',
+            labelR: 66,
+            labelSize: 18
+          });
+
+          // Верхний тупой 150° (слева сверху)
+          if (obtuseAlpha > 0.01) {
+            drawMinorAngle(c, p1x, p1y, 38, A_TR, A_L, {
+              stroke: p1ObtuseColor,
+              fill: p1ObtuseFill,
+              alpha: obtuseAlpha,
+              label: '150°',
+              labelR: 58,
+              labelColor: step === 0 ? COLORS.red : COLORS.gray,
+              labelSize: 17
+            });
+          }
+
+          // Нижний вертикальный острый 30° (слева снизу)
+          if (p1VertAlpha > 0.01) {
+            drawMinorAngle(c, p1x, p1y, 44, A_L, A_BL, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: p1VertAlpha,
+              label: '30°',
+              labelR: 66,
+              labelSize: 18
+            });
+          }
+
+          // Нижний тупой 150° у P1 (справа снизу) — появляется на шаге 4 (idx 3)
+          const allObtuseAlpha = step === 3 ? (prevStep === 2 ? t : 1) : 0;
+          if (allObtuseAlpha > 0.01) {
+            drawMinorAngle(c, p1x, p1y, 38, A_BL, A_R, {
+              stroke: COLORS.gray,
+              fill: COLORS.grayFill,
+              alpha: allObtuseAlpha,
+              label: '150°',
+              labelR: 58,
+              labelColor: COLORS.gray,
+              labelSize: 17
+            });
+          }
+
+          // Сектора нижнего перекрестия P2 (в шагах 3 и 4)
+          if (step >= 2 && slideP > 0.05) {
+            const p2Alpha = prevStep < 2 ? clamp01((t - 0.15) / 0.85) : 1;
+            drawMinorAngle(c, p2x, p2y, 44, A_R, A_TR, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: p2Alpha,
+              label: '30°',
+              labelR: 66,
+              labelSize: 18
+            });
+            drawMinorAngle(c, p2x, p2y, 44, A_L, A_BL, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: p2Alpha,
+              label: '30°',
+              labelR: 66,
+              labelSize: 18
+            });
+            if (allObtuseAlpha > 0.01) {
+              drawMinorAngle(c, p2x, p2y, 38, A_TR, A_L, {
+                stroke: COLORS.gray,
+                fill: COLORS.grayFill,
+                alpha: allObtuseAlpha,
+                label: '150°',
+                labelR: 58,
+                labelColor: COLORS.gray,
+                labelSize: 17
+              });
+              drawMinorAngle(c, p2x, p2y, 38, A_BL, A_R, {
+                stroke: COLORS.gray,
+                fill: COLORS.grayFill,
+                alpha: allObtuseAlpha,
+                label: '150°',
+                labelR: 58,
+                labelColor: COLORS.gray,
+                labelSize: 17
+              });
+            }
+          }
+
+          // Чёрные прямые (рисуем поверх заливок углов, чтобы линии были чёткими)
+          drawLine(c, xMin, p1y, xMax, p1y, { color: COLORS.ink, width: 3.5 });
+          if (step >= 2 || (prevStep >= 2 && slideP > 0.02)) {
+            drawLine(c, xMin, p2y, xMax, p2y, { color: COLORS.ink, width: 3.5, alpha: clamp01(slideP * 1.4) });
+          }
+          drawLine(c, tx1, ty1, tx2, ty2, { color: COLORS.ink, width: 3.5 });
+
+          // Подписи и формулы снизу (строго в y < 735)
+          if (step === 0) {
+            drawText(c, '30° + 150° = 180° (смежные)', 238, 665, {
+              size: 19,
+              color: COLORS.ink,
+              alpha: prevStep === 1 ? t : t
+            });
+          } else if (step === 1) {
+            drawText(c, 'Вертикальные углы равны: 30° = 30°', 238, 665, {
+              size: 19,
+              color: COLORS.red,
+              alpha: t
+            });
+          } else if (step === 2) {
+            drawText(c, 'Параллельный перенос прямой', 238, 665, {
+              size: 19,
+              color: COLORS.ink,
+              alpha: t
+            });
+          } else if (step === 3) {
+            drawText(c, '4 острых = 30°   ·   4 тупых = 150°', 238, 665, {
+              size: 18,
+              color: COLORS.ink,
+              alpha: t
+            });
+          }
+        } else {
+          // Шаг 5 (idx 4): Прототип №1 ЕГЭ (38° и 142°)
+          const theta = deg2rad(38);
+          const slope = Math.tan(theta);
+          const y1 = 420;
+          const y2 = 550;
+          const p1x = 318;
+          const p2x = p1x - (y2 - y1) / slope; // ~151.6
+
+          const xMin = 45;
+          const xMax = 435;
+          const tx1 = xMin;
+          const ty1 = y2 + (p2x - xMin) * slope;
+          const tx2 = xMax;
+          const ty2 = y1 - (xMax - p1x) * slope;
+
+          const A_R = 0;
+          const A_TR = -theta;
+          const A_L = Math.PI;
+
+          // Секция раскрытия: сначала '?' затем плавно '142°'
+          const revealRaw = isExport ? 1 : clamp01((elapsed - 650) / 450);
+          const reveal = easeOutCubic(revealRaw);
+
+          // Верхний острый 38° (красный)
+          drawMinorAngle(c, p1x, y1, 44, A_R, A_TR, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            alpha: t,
+            label: '38°',
+            labelR: 66,
+            labelSize: 19
+          });
+
+          // Нижний тупой угол у P2 (верхний левый: от A_TR до A_L)
+          drawMinorAngle(c, p2x, y2, 42, A_TR, A_L, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            alpha: t
+          });
+
+          const midObtuse = (A_TR + A_L) / 2;
+          const lx = p2x + Math.cos(midObtuse) * 64;
+          const ly = y2 + Math.sin(midObtuse) * 64;
+          if (reveal < 0.99) {
+            drawText(c, '?', lx, ly, { size: 22, color: COLORS.red, alpha: t * (1 - reveal) });
+          }
+          if (reveal > 0.01) {
+            drawText(c, '142°', lx, ly, { size: 20, color: COLORS.red, alpha: t * reveal });
+          }
+
+          drawLine(c, xMin, y1, xMax, y1, { color: COLORS.ink, width: 3.5 });
+          drawLine(c, xMin, y2, xMax, y2, { color: COLORS.ink, width: 3.5 });
+          drawLine(c, tx1, ty1, tx2, ty2, { color: COLORS.ink, width: 3.5 });
+
+          drawText(c, 'Прототип №1 ЕГЭ', 238, 320, { size: 18, color: COLORS.gray, alpha: t });
+          if (reveal > 0.01) {
+            drawText(c, '180° − 38° = 142°', 238, 675, {
+              size: 22,
+              color: COLORS.red,
+              alpha: reveal
+            });
+          } else {
+            drawText(c, 'Найдите тупой угол', 238, 675, {
+              size: 18,
+              color: COLORS.gray,
+              alpha: t * (1 - reveal)
+            });
+          }
+        }
+      }
+
+      // ============================================================
+      // СЕРИЯ 2: Треугольник и сумма углов 180°
+      // ============================================================
+      function renderSeries2(c, step, prevStep, t, elapsed, isExport) {
+        if (step < 4) {
+          const A = [85, 610];
+          const B = [205, 395];
+          const C = [395, 610];
+          const D = [62, 395];
+          const E = [380, 395];
+
+          const angAB = Math.atan2(B[1] - A[1], B[0] - A[0]);
+          const angAC = 0;
+          const angBA = Math.atan2(A[1] - B[1], A[0] - B[0]);
+          const angBC = Math.atan2(C[1] - B[1], C[0] - B[0]);
+          const angCA = Math.PI;
+          const angCB = Math.atan2(B[1] - C[1], B[0] - C[0]);
+
+          // Шаг 2 (idx 1): проведение пунктирной DE || AC через B
+          const deProgress =
+            step >= 1 ? (prevStep === 0 ? t : 1) :
+            prevStep >= 1 ? 1 - t : 0;
+
+          if (deProgress > 0.01) {
+            const dxL = lerp(B[0], D[0], deProgress);
+            const dxR = lerp(B[0], E[0], deProgress);
+            drawLine(c, dxL, B[1], dxR, B[1], {
+              color: COLORS.ink,
+              width: 2.5,
+              dashed: true
+            });
+            if (deProgress > 0.6) {
+              const aLbl = clamp01((deProgress - 0.6) / 0.4);
+              drawText(c, 'D', D[0] - 14, D[1] - 4, { size: 19, alpha: aLbl });
+              drawText(c, 'E', E[0] + 14, E[1] - 4, { size: 19, alpha: aLbl });
+            }
+          }
+
+          // Заливки углов
+          if (step === 0) {
+            // Все углы спокойные (нет акцента)
+          } else if (step === 1) {
+            drawMinorAngle(c, A[0], A[1], 36, angAC, angAB, {
+              stroke: COLORS.gray,
+              fill: COLORS.grayFill,
+              alpha: prevStep === 2 ? 1 - t : 0.7
+            });
+          } else if (step === 2) {
+            // α у A и β у C загораются красным и дублируются наверх к B
+            const fly = prevStep < 2 ? t : 1;
+            drawMinorAngle(c, A[0], A[1], 40, angAC, angAB, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              label: 'α',
+              labelR: 56,
+              labelSize: 19
+            });
+            drawMinorAngle(c, C[0], C[1], 40, angCB, angCA, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              label: 'β',
+              labelR: 56,
+              labelSize: 19
+            });
+            // Летящие копии к вершине B
+            const aCx = lerp(A[0], B[0], fly);
+            const aCy = lerp(A[1], B[1], fly);
+            drawMinorAngle(c, aCx, aCy, 38, Math.PI, angBA, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: clamp01(fly * 1.2),
+              label: 'α',
+              labelR: 54,
+              labelSize: 19
+            });
+            const bCx = lerp(C[0], B[0], fly);
+            const bCy = lerp(C[1], B[1], fly);
+            drawMinorAngle(c, bCx, bCy, 38, angBC, 0, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: clamp01(fly * 1.2),
+              label: 'β',
+              labelR: 54,
+              labelSize: 19
+            });
+            drawText(c, 'Накрест лежащие при DE ∥ AC', 238, 675, {
+              size: 18,
+              color: COLORS.ink,
+              alpha: fly
+            });
+          } else if (step === 3) {
+            // Все 3 угла (α, γ, β) у B объединяются в единую красную дугу вдоль DE
+            const merge = prevStep === 2 ? t : 1;
+            drawMinorAngle(c, A[0], A[1], 36, angAC, angAB, {
+              stroke: COLORS.gray,
+              fill: COLORS.grayFill,
+              label: 'α',
+              labelR: 52,
+              labelColor: COLORS.gray,
+              labelSize: 17
+            });
+            drawMinorAngle(c, C[0], C[1], 36, angCB, angCA, {
+              stroke: COLORS.gray,
+              fill: COLORS.grayFill,
+              label: 'β',
+              labelR: 52,
+              labelColor: COLORS.gray,
+              labelSize: 17
+            });
+
+            // Три смежных сектора у вершины B образуют 180°
+            drawMinorAngle(c, B[0], B[1], 44, Math.PI, angBA, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              label: 'α',
+              labelR: 62,
+              labelSize: 18
+            });
+            drawMinorAngle(c, B[0], B[1], 44, angBA, angBC, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: merge,
+              label: 'γ',
+              labelR: 62,
+              labelSize: 18
+            });
+            drawMinorAngle(c, B[0], B[1], 44, angBC, 0, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              label: 'β',
+              labelR: 62,
+              labelSize: 18
+            });
+            // Объединяющая внешняя дуга 180° вдоль прямой DE
+            drawArcSector(c, B[0], B[1], 50, Math.PI, 0, true, {
+              stroke: COLORS.red,
+              fill: null,
+              width: 3.2,
+              alpha: merge
+            });
+
+            drawText(c, 'α + γ + β = 180°', 238, 675, {
+              size: 23,
+              color: COLORS.red,
+              alpha: merge
+            });
+          }
+
+          // Треугольник ABC
+          drawPolygon(c, [A, B, C], { stroke: COLORS.ink, width: 3.5 });
+          drawText(c, 'A', A[0] - 18, A[1] + 10, { size: 20 });
+          drawText(c, 'B', B[0], B[1] - 24, { size: 20 });
+          drawText(c, 'C', C[0] + 18, C[1] + 10, { size: 20 });
+        } else {
+          // Шаг 5 (idx 4): Прототип №1 ЕГЭ — равнобедренный △ABC
+          // A=(85, 600), B=(195, 364), C=(305, 600), D=(420, 600) => углы при основании ровно 65°!
+          const A = [85, 600];
+          const B = [195, 364];
+          const C = [305, 600];
+          const D = [420, 600];
+
+          const angAB = Math.atan2(B[1] - A[1], B[0] - A[0]);
+          const angBA = Math.atan2(A[1] - B[1], A[0] - B[0]);
+          const angBC = Math.atan2(C[1] - B[1], C[0] - B[0]);
+          const angCB = Math.atan2(B[1] - C[1], B[0] - C[0]);
+
+          // Поэтапное появление: 1) ∠BCA = 65°, 2) ∠BAC = 65°, 3) ∠ABC = 50°
+          const r1 = isExport ? 1 : easeOutCubic(clamp01((elapsed - 520) / 420));
+          const r2 = isExport ? 1 : easeOutCubic(clamp01((elapsed - 1020) / 420));
+          const r3 = isExport ? 1 : easeOutCubic(clamp01((elapsed - 1520) / 420));
+
+          // Внешний красный угол ∠BCD = 115°
+          drawMinorAngle(c, C[0], C[1], 38, 0, angCB, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            alpha: t,
+            label: '115°',
+            labelR: 60,
+            labelSize: 18
+          });
+
+          // Внутренний ∠BCA = 65°
+          if (r1 > 0.01) {
+            drawMinorAngle(c, C[0], C[1], 34, angCB, Math.PI, {
+              stroke: COLORS.gray,
+              fill: COLORS.grayFill,
+              alpha: r1,
+              label: '65°',
+              labelR: 52,
+              labelColor: COLORS.ink,
+              labelSize: 17
+            });
+          }
+
+          // Угол при основании ∠BAC = 65°
+          if (r2 > 0.01) {
+            drawMinorAngle(c, A[0], A[1], 34, 0, angAB, {
+              stroke: COLORS.gray,
+              fill: COLORS.grayFill,
+              alpha: r2,
+              label: '65°',
+              labelR: 54,
+              labelColor: COLORS.ink,
+              labelSize: 17
+            });
+          }
+
+          // Искомый верхний угол ∠ABC = 50°
+          if (r3 > 0.01) {
+            drawMinorAngle(c, B[0], B[1], 44, angBC, angBA, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              alpha: r3,
+              label: '50°',
+              labelR: 66,
+              labelSize: 20
+            });
+          }
+
+          drawPolygon(c, [A, B, C], { stroke: COLORS.ink, width: 3.5 });
+          drawLine(c, C[0], C[1], D[0], D[1], { color: COLORS.ink, width: 3.5 });
+          drawTicks(c, A[0], A[1], B[0], B[1], 1);
+          drawTicks(c, B[0], B[1], C[0], C[1], 1);
+
+          drawText(c, 'A', A[0] - 16, A[1] + 10, { size: 19 });
+          drawText(c, 'B', B[0], B[1] - 22, { size: 19 });
+          drawText(c, 'C', C[0], C[1] + 22, { size: 19 });
+          drawText(c, 'D', D[0] + 14, D[1] + 4, { size: 19 });
+
+          drawText(c, 'Прототип №1 ЕГЭ · AB = BC', 238, 308, { size: 17, color: COLORS.gray, alpha: t });
+          if (r1 > 0.01) {
+            drawText(c, '∠BCA = 180° − 115° = 65°', 238, 658, { size: 17, color: COLORS.ink, alpha: r1 });
+          }
+          if (r3 > 0.01) {
+            drawText(c, '∠ABC = 180° − 2 · 65° = 50°', 238, 692, { size: 19, color: COLORS.red, alpha: r3 });
+          }
+        }
+      }
+
+      // ============================================================
+      // СЕРИЯ 3: Все площади через разрезание прямоугольника
+      // ============================================================
+      function renderSeries3(c, step, prevStep, t) {
+        if (step <= 2) {
+          // Прямоугольник -> Параллелограмм -> Треугольник
+          const x0 = 80;
+          const yTop = 410;
+          const yBot = 585;
+          const w = 240; // a
+          const cutW = 72; // сдвиг треугольника
+
+          const shift =
+            step === 0 ? (prevStep === 1 ? 1 - t : 0) :
+            step === 1 ? (prevStep === 0 ? t : 1) : 1;
+
+          const dx = cutW;
+          const triOffset = shift * w;
+
+          // В шаге 0: прямоугольник ABCD
+          if (step === 0 && shift < 0.02) {
+            const A = [x0, yBot];
+            const B = [x0, yTop];
+            const C = [x0 + w, yTop];
+            const D = [x0 + w, yBot];
+            drawPolygon(c, [A, B, C, D], { stroke: COLORS.ink, width: 3.5 });
+            drawRightAngle(c, A[0], A[1], 1, 0, 0, -1, 15);
+            drawText(c, 'A', A[0] - 16, A[1] + 10, { size: 19 });
+            drawText(c, 'B', B[0] - 16, B[1] - 10, { size: 19 });
+            drawText(c, 'C', C[0] + 16, C[1] - 10, { size: 19 });
+            drawText(c, 'D', D[0] + 16, D[1] + 10, { size: 19 });
+            drawText(c, 'a', x0 + w / 2, yBot + 24, { size: 20 });
+            drawText(c, 'h', x0 - 20, (yTop + yBot) / 2, { size: 20 });
+            drawText(c, 'S = a · h', 238, 670, { size: 24, color: COLORS.ink });
+            return;
+          }
+
+          if (step === 1 || (step === 0 && shift >= 0.02)) {
+            // Отрезанный слева треугольник и его сдвиг вправо
+            // Остаточная трапеция слева
+            const trap = [
+              [x0, yBot],
+              [x0 + dx, yTop],
+              [x0 + w, yTop],
+              [x0 + w, yBot]
+            ];
+            drawPolygon(c, trap, { stroke: COLORS.ink, width: 3.5 });
+
+            // Призрак левой отрезанной части
+            drawLine(c, x0, yBot, x0, yTop, { color: COLORS.gray, width: 2.5, dashed: true, alpha: 0.65 });
+            drawLine(c, x0, yTop, x0 + dx, yTop, { color: COLORS.gray, width: 2.5, dashed: true, alpha: 0.65 });
+
+            // Сдвигаемый треугольник
+            const movedTri = [
+              [x0 + triOffset, yBot],
+              [x0 + triOffset, yTop],
+              [x0 + dx + triOffset, yTop]
+            ];
+            drawPolygon(c, movedTri, {
+              stroke: shift < 0.99 ? COLORS.red : COLORS.ink,
+              width: 3.5,
+              fill: COLORS.redFill
+            });
+
+            // Красный пунктир разреза (на месте реза или в новом месте)
+            drawLine(c, x0, yBot, x0 + dx, yTop, {
+              color: COLORS.red,
+              width: 2.5,
+              dashed: true,
+              alpha: 1 - shift * 0.5
+            });
+
+            // Высота h
+            drawLine(c, x0 + dx, yTop, x0 + dx, yBot, { color: COLORS.ink, width: 2.5, dashed: true });
+            drawRightAngle(c, x0 + dx, yBot, 1, 0, 0, -1, 14);
+            drawText(c, 'h', x0 + dx + 16, (yTop + yBot) / 2, { size: 19 });
+            drawText(c, 'a', x0 + w / 2, yBot + 24, { size: 20 });
+            drawText(c, 'S = a · h', 238, 670, { size: 24, color: COLORS.ink });
+          } else {
+            // Шаг 3 (idx 2): диагональ параллелограмма делит его на 2 равных треугольника
+            const P1 = [x0, yBot];
+            const P2 = [x0 + dx, yTop];
+            const P3 = [x0 + w + dx, yTop];
+            const P4 = [x0 + w, yBot];
+
+            // Верхняя половина (затемняется)
+            drawPolygon(c, [P1, P2, P3], {
+              stroke: COLORS.gray,
+              width: 2.5,
+              fill: 'rgba(17, 17, 17, 0.14)',
+              alpha: lerp(1, 0.45, t)
+            });
+
+            // Нижняя активная половина (треугольник)
+            drawPolygon(c, [P1, P3, P4], {
+              stroke: COLORS.ink,
+              width: 3.5,
+              fill: mixRgba([225, 29, 72, 0.0], [225, 29, 72, 0.18], t)
+            });
+
+            // Красная диагональ
+            drawLine(c, P1[0], P1[1], P3[0], P3[1], {
+              color: COLORS.red,
+              width: 3.5
+            });
+
+            // Высота h
+            drawLine(c, P2[0], P2[1], P2[0], yBot, { color: COLORS.ink, width: 2.5, dashed: true });
+            drawRightAngle(c, P2[0], yBot, 1, 0, 0, -1, 14);
+            drawText(c, 'h', P2[0] + 15, (yTop + yBot) / 2, { size: 19 });
+            drawText(c, 'a', (P1[0] + P4[0]) / 2, yBot + 24, { size: 20 });
+
+            drawText(c, 'S = ½ · a · h', 238, 670, { size: 24, color: COLORS.red, alpha: t });
+          }
+        } else {
+          // Шаги 4 и 5 (idx 3, 4): Трапеция ABCD
+          const A = [75, 585];
+          const B = [145, 410];
+          const C = [325, 410];
+          const D = [405, 585];
+
+          const diagP = step === 4 ? (prevStep === 3 ? t : 1) : 0;
+
+          if (diagP > 0.01) {
+            // Подсветка двух треугольников с общей высотой h
+            drawPolygon(c, [A, B, C], {
+              stroke: null,
+              fill: mixRgba([17, 17, 17, 0], [17, 17, 17, 0.05], diagP)
+            });
+            drawPolygon(c, [A, C, D], {
+              stroke: null,
+              fill: mixRgba([225, 29, 72, 0], [225, 29, 72, 0.12], diagP)
+            });
+          }
+
+          drawPolygon(c, [A, B, C, D], { stroke: COLORS.ink, width: 3.5 });
+
+          // Высота h
+          drawLine(c, B[0], B[1], B[0], A[1], { color: COLORS.ink, width: 2.5, dashed: true });
+          drawRightAngle(c, B[0], A[1], 1, 0, 0, -1, 14);
+          drawText(c, 'h', B[0] - 16, (B[1] + A[1]) / 2, { size: 19 });
+
+          if (diagP > 0.01) {
+            const cx = lerp(A[0], C[0], diagP);
+            const cy = lerp(A[1], C[1], diagP);
+            drawLine(c, A[0], A[1], cx, cy, { color: COLORS.red, width: 3.5 });
+            // Вторая пунктирная высота (от C вниз к AD) для наглядности обоих треугольников
+            drawLine(c, C[0], C[1], C[0], A[1], {
+              color: COLORS.gray,
+              width: 2.5,
+              dashed: true,
+              alpha: diagP * 0.85
+            });
+            drawRightAngle(c, C[0], A[1], 1, 0, 0, -1, 13, { stroke: COLORS.gray, alpha: diagP * 0.85 });
+            drawText(c, 'h', C[0] + 15, (C[1] + A[1]) / 2, { size: 18, color: COLORS.gray, alpha: diagP });
+          }
+
+          drawText(c, 'A', A[0] - 16, A[1] + 10, { size: 19 });
+          drawText(c, 'B', B[0] - 14, B[1] - 14, { size: 19 });
+          drawText(c, 'C', C[0] + 14, C[1] - 14, { size: 19 });
+          drawText(c, 'D', D[0] + 16, D[1] + 10, { size: 19 });
+          drawText(c, 'a', (B[0] + C[0]) / 2, B[1] - 20, { size: 20 });
+          drawText(c, 'b', (A[0] + D[0]) / 2, A[1] + 24, { size: 20 });
+
+          if (step === 3) {
+            drawText(c, 'Трапеция: основания a и b, высота h', 238, 670, { size: 17, color: COLORS.gray });
+          } else {
+            drawText(c, 'S = ½ a·h + ½ b·h', 238, 650, { size: 18, color: COLORS.gray, alpha: diagP });
+            drawText(c, 'S = (a + b) / 2 · h', 238, 686, { size: 23, color: COLORS.red, alpha: diagP });
+          }
+        }
+      }
+
+      // ============================================================
+      // СЕРИЯ 4: Прямоугольный треугольник и sin/cos без зубрёжки
+      // ============================================================
+      function renderSeries4(c, step, prevStep, t) {
+        // Пропорции 3 : 4 : 5
+        const A = [90, 585];
+        const C = [362, 585];
+        const B = [362, 381];
+
+        const angAB = Math.atan2(B[1] - A[1], B[0] - A[0]);
+
+        // Подсветка угла A (шаги 3, 4, 5 -> idx 2, 3, 4)
+        const angleARed = step >= 2 ? (prevStep < 2 ? t : 1) : (prevStep >= 2 ? 1 - t : 0);
+        if (angleARed > 0.01) {
+          drawMinorAngle(c, A[0], A[1], 44, 0, angAB, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            alpha: angleARed
+          });
+        }
+
+        // Базовый чёрный контур треугольника
+        drawPolygon(c, [A, B, C], { stroke: COLORS.ink, width: 3.5 });
+        drawRightAngle(c, C[0], C[1], -1, 0, 0, -1, 16);
+
+        // Целевые красные стороны
+        if (step === 1) {
+          // Египетский: красная гипотенуза AB = 5
+          drawLine(c, A[0], A[1], B[0], B[1], { color: COLORS.red, width: 4.2, alpha: t });
+        } else if (step === 2 || step === 4) {
+          // Противолежащий катет BC красный
+          drawLine(c, B[0], B[1], C[0], C[1], { color: COLORS.red, width: 4.5, alpha: step === 2 && prevStep === 1 ? t : 1 });
+        } else if (step === 3) {
+          // Прилежащий катет AC красный
+          drawLine(c, A[0], A[1], C[0], C[1], { color: COLORS.red, width: 4.5, alpha: prevStep === 2 ? t : 1 });
+        }
+
+        // Подписи вершин
+        drawText(c, 'A', A[0] - 18, A[1] + 10, { size: 20, color: angleARed > 0.5 ? COLORS.red : COLORS.ink });
+        drawText(c, 'B', B[0] + 16, B[1] - 12, { size: 20 });
+        drawText(c, 'C', C[0] + 16, C[1] + 12, { size: 20 });
+
+        // Подписи сторон и формулы
+        if (step === 0) {
+          drawText(c, 'a', C[0] + 20, (B[1] + C[1]) / 2, { size: 20 });
+          drawText(c, 'b', (A[0] + C[0]) / 2, C[1] + 22, { size: 20 });
+          drawText(c, 'c', (A[0] + B[0]) / 2 - 16, (A[1] + B[1]) / 2 - 14, { size: 20 });
+          drawText(c, 'a² + b² = c²', 238, 668, { size: 24, color: COLORS.ink });
+        } else if (step === 1) {
+          drawText(c, '3', C[0] + 20, (B[1] + C[1]) / 2, { size: 21 });
+          drawText(c, '4', (A[0] + C[0]) / 2, C[1] + 22, { size: 21 });
+          drawText(c, '5', (A[0] + B[0]) / 2 - 16, (A[1] + B[1]) / 2 - 14, { size: 22, color: COLORS.red });
+          drawText(c, 'Египетский: 3² + 4² = 5²', 238, 668, { size: 21, color: COLORS.red, alpha: t });
+        } else if (step === 2) {
+          drawText(c, 'sin A = BC / AB', 238, 654, { size: 23, color: COLORS.red, alpha: t });
+          drawText(c, '(противолежащий катет)', 238, 688, { size: 17, color: COLORS.gray, alpha: t });
+        } else if (step === 3) {
+          drawText(c, 'cos A = AC / AB', 238, 654, { size: 23, color: COLORS.red, alpha: t });
+          drawText(c, '(прилежащий катет)', 238, 688, { size: 17, color: COLORS.gray, alpha: t });
+        } else if (step === 4) {
+          drawText(c, '10', (A[0] + B[0]) / 2 - 18, (A[1] + B[1]) / 2 - 15, { size: 21, color: COLORS.ink });
+          drawText(c, '6', C[0] + 22, (B[1] + C[1]) / 2, { size: 22, color: COLORS.red, alpha: t });
+          drawText(c, 'Прототип №1 ЕГЭ · sin A = 0.6', 238, 318, { size: 17, color: COLORS.gray, alpha: t });
+          drawText(c, 'BC = 10 · 0.6 = 6', 238, 668, { size: 23, color: COLORS.red, alpha: t });
+        }
+      }
+
+      // ============================================================
+      // СЕРИЯ 5: Окружность без паники
+      // ============================================================
+      function renderSeries5(c, step, prevStep, t, elapsed, isExport) {
+        const O = [238, 505];
+        const R = 142;
+
+        // В шагах 0..2: ∠AOB = 80° (A на 130°, B на 50°);
+        // В шагах 3..4: диаметр AB (A на 180°, B на 0°).
+        const spread =
+          step >= 3 ? (prevStep < 3 ? t : 1) :
+          prevStep >= 3 ? 1 - t : 0;
+
+        const angA = lerp(deg2rad(130), deg2rad(180), spread);
+        const angB = lerp(deg2rad(50), deg2rad(0), spread);
+
+        const A = [O[0] + R * Math.cos(angA), O[1] + R * Math.sin(angA)];
+        const B = [O[0] + R * Math.cos(angB), O[1] + R * Math.sin(angB)];
+
+        // Точка C на верхней дуге: в шаге 2 (idx 2) плавно скользит туда-сюда
+        let angCDeg = -114;
+        if (step === 2 && !isExport) {
+          const slideTime = Math.max(0, elapsed - 350);
+          angCDeg = -114 + 34 * Math.sin(slideTime / 1100);
+        } else if (step >= 3) {
+          angCDeg = lerp(-114, -64, spread);
+        }
+        const angC = deg2rad(angCDeg);
+        const C = [O[0] + R * Math.cos(angC), O[1] + R * Math.sin(angC)];
+
+        // Внешняя чёрная окружность
+        c.save();
+        c.strokeStyle = COLORS.ink;
+        c.lineWidth = 3.5;
+        c.beginPath();
+        c.arc(O[0], O[1], R, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+
+        // Секторы углов
+        if (step === 0) {
+          // Центральный ∠AOB = 80° красный
+          drawMinorAngle(c, O[0], O[1], 40, angB, angA, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            label: '80°',
+            labelR: 58,
+            labelSize: 18
+          });
+        } else if (step === 1 || step === 2) {
+          const appear = step === 1 && prevStep === 0 ? t : 1;
+          drawMinorAngle(c, O[0], O[1], 36, angB, angA, {
+            stroke: COLORS.gray,
+            fill: COLORS.grayFill,
+            label: '80°',
+            labelR: 54,
+            labelColor: COLORS.gray,
+            labelSize: 17
+          });
+          const angCA = Math.atan2(A[1] - C[1], A[0] - C[0]);
+          const angCB = Math.atan2(B[1] - C[1], B[0] - C[0]);
+          drawMinorAngle(c, C[0], C[1], 42, angCB, angCA, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            alpha: appear,
+            label: '40°',
+            labelR: 62,
+            labelSize: 18
+          });
+        } else if (step === 3) {
+          // Разворачивание центрального угла в 180°
+          drawArcSector(c, O[0], O[1], 38, angB, angA, false, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            label: spread > 0.7 ? '180°' : null,
+            labelR: 56,
+            labelSize: 18
+          });
+          const angCA = Math.atan2(A[1] - C[1], A[0] - C[0]);
+          const angCB = Math.atan2(B[1] - C[1], B[0] - C[0]);
+          drawMinorAngle(c, C[0], C[1], 36, angCB, angCA, {
+            stroke: COLORS.gray,
+            fill: COLORS.grayFill
+          });
+        } else if (step === 4) {
+          // Вписанный угол на диаметр -> 90° квадратик!
+          drawArcSector(c, O[0], O[1], 34, angB, angA, false, {
+            stroke: COLORS.gray,
+            fill: COLORS.grayFill,
+            label: '180°',
+            labelR: 52,
+            labelColor: COLORS.gray,
+            labelSize: 17
+          });
+          const uCAx = (A[0] - C[0]) / Math.hypot(A[0] - C[0], A[1] - C[1]);
+          const uCAy = (A[1] - C[1]) / Math.hypot(A[0] - C[0], A[1] - C[1]);
+          const uCBx = (B[0] - C[0]) / Math.hypot(B[0] - C[0], B[1] - C[1]);
+          const uCBy = (B[1] - C[1]) / Math.hypot(B[0] - C[0], B[1] - C[1]);
+          drawRightAngle(c, C[0], C[1], uCAx, uCAy, uCBx, uCBy, 19, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            width: 3.0,
+            alpha: t
+          });
+          drawText(c, '90°', C[0] - (uCAx + uCBx) * 20, C[1] + 44, {
+            size: 18,
+            color: COLORS.red,
+            alpha: t
+          });
+        }
+
+        // Хорды и радиусы
+        drawLine(c, A[0], A[1], B[0], B[1], { color: COLORS.ink, width: 3.5 });
+        if (step < 3) {
+          drawLine(c, O[0], O[1], A[0], A[1], { color: COLORS.ink, width: 2.5, dashed: step >= 1 });
+          drawLine(c, O[0], O[1], B[0], B[1], { color: COLORS.ink, width: 2.5, dashed: step >= 1 });
+        }
+        if (step >= 1) {
+          const appearC = step === 1 && prevStep === 0 ? t : 1;
+          drawLine(c, C[0], C[1], A[0], A[1], { color: COLORS.ink, width: 3.5, alpha: appearC });
+          drawLine(c, C[0], C[1], B[0], B[1], { color: COLORS.ink, width: 3.5, alpha: appearC });
+          drawPoint(c, C[0], C[1], { r: 5, color: COLORS.red, alpha: appearC });
+          drawText(
+            c,
+            'C',
+            C[0] + Math.cos(angC) * 22,
+            C[1] + Math.sin(angC) * 22,
+            { size: 19, alpha: appearC }
+          );
+        }
+
+        // Точки A, B, O и подписи
+        drawPoint(c, O[0], O[1], { r: 4.5, color: COLORS.ink });
+        drawPoint(c, A[0], A[1], { r: 4.5, color: COLORS.ink });
+        drawPoint(c, B[0], B[1], { r: 4.5, color: COLORS.ink });
+        drawText(c, 'O', O[0], O[1] - 18, { size: 18 });
+        drawText(c, 'A', A[0] - 18, A[1] + 8, { size: 19 });
+        drawText(c, 'B', B[0] + 18, B[1] + 8, { size: 19 });
+
+        if (step === 0) {
+          drawText(c, 'Центральный угол ∠AOB = 80°', 238, 686, { size: 18, color: COLORS.red });
+        } else if (step === 1) {
+          drawText(c, 'Вписанный угол = ½ центрального', 238, 686, { size: 18, color: COLORS.red, alpha: t });
+        } else if (step === 2) {
+          drawText(c, 'Опираются на одну дугу AB → всегда 40°', 238, 686, { size: 17, color: COLORS.red });
+        } else if (step === 3) {
+          drawText(c, 'Диаметр AB делит окружность пополам (180°)', 238, 686, { size: 16, color: COLORS.ink });
+        } else if (step === 4) {
+          drawText(c, 'Вписанный угол на диаметр = 90°', 238, 686, { size: 19, color: COLORS.red, alpha: t });
+        }
+      }
+
+      // ============================================================
+      // СЕРИЯ 6: Финал сезона и сборка Задания №1
+      // ============================================================
+      function renderSeries6(c, step, prevStep, t) {
+        if (step < 3) {
+          const O = [238, 498];
+          const R = 140;
+          const A = [O[0] - R, O[1]];
+          const B = [O[0] + R, O[1]];
+          const angC = deg2rad(-64); // => ∠CAB = 32°, ∠CBA = 58°
+          const C = [O[0] + R * Math.cos(angC), O[1] + R * Math.sin(angC)];
+
+          // Окружность
+          c.save();
+          c.strokeStyle = COLORS.ink;
+          c.lineWidth = 3.5;
+          c.beginPath();
+          c.arc(O[0], O[1], R, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+
+          const angAC = Math.atan2(C[1] - A[1], C[0] - A[0]);
+          const angBC = Math.atan2(C[1] - B[1], C[0] - B[0]);
+
+          // Известный красный угол ∠CAB = 32°
+          drawMinorAngle(c, A[0], A[1], 48, 0, angAC, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            label: '32°',
+            labelR: 70,
+            labelSize: 18
+          });
+
+          // Угол при B: '?' в шагах 0-1, '58°' в шаге 2
+          const show58 = step === 2 ? (prevStep < 2 ? t : 1) : 0;
+          drawMinorAngle(c, B[0], B[1], 42, angBC, Math.PI, {
+            stroke: COLORS.red,
+            fill: COLORS.redFill,
+            label: show58 > 0.5 ? '58°' : '?',
+            labelR: 62,
+            labelSize: 19
+          });
+
+          // В шаге 1 и 2: прямой угол у вершины C
+          if (step >= 1) {
+            const p90 = step === 1 && prevStep === 0 ? t : 1;
+            const uCAx = (A[0] - C[0]) / Math.hypot(A[0] - C[0], A[1] - C[1]);
+            const uCAy = (A[1] - C[1]) / Math.hypot(A[0] - C[0], A[1] - C[1]);
+            const uCBx = (B[0] - C[0]) / Math.hypot(B[0] - C[0], B[1] - C[1]);
+            const uCBy = (B[1] - C[1]) / Math.hypot(B[0] - C[0], B[1] - C[1]);
+            drawRightAngle(c, C[0], C[1], uCAx, uCAy, uCBx, uCBy, 18, {
+              stroke: COLORS.red,
+              fill: COLORS.redFill,
+              width: 3,
+              alpha: p90
+            });
+            drawText(c, '90°', C[0] - 6, C[1] + 38, { size: 17, color: COLORS.red, alpha: p90 });
+          }
+
+          drawPolygon(c, [A, B, C], { stroke: COLORS.ink, width: 3.5 });
+          drawPoint(c, O[0], O[1], { r: 4.5, color: COLORS.ink });
+          drawText(c, 'O', O[0], O[1] + 18, { size: 18 });
+          drawText(c, 'A', A[0] - 18, A[1], { size: 19 });
+          drawText(c, 'B', B[0] + 18, B[1], { size: 19 });
+          drawText(c, 'C', C[0] + 10, C[1] - 20, { size: 19 });
+
+          drawText(c, 'Прототип №1 ЕГЭ · AB — диаметр', 238, 315, { size: 17, color: COLORS.gray });
+          if (step === 0) {
+            drawText(c, 'Найти: ∠CBA = ?', 238, 675, { size: 20, color: COLORS.red });
+          } else if (step === 1) {
+            drawText(c, 'AB — диаметр ⇒ ∠ACB = 90°', 238, 675, { size: 19, color: COLORS.red, alpha: t });
+          } else {
+            drawText(c, '∠CBA = 90° − 32° = 58°', 238, 675, { size: 22, color: COLORS.red, alpha: t });
+          }
+        } else {
+          // Шаг 4 (idx 3): Срез «Айсберга геометрии»
+          const alpha = t;
+          const waterY = 472;
+
+          // Вода (ниже ватерлинии, строго внутри Safe Zone)
+          c.save();
+          c.globalAlpha *= alpha;
+          c.fillStyle = COLORS.iceFill;
+          c.fillRect(36, waterY, 404, 232);
+          c.restore();
+
+          // Ватерлиния (пунктирная)
+          drawLine(c, 36, waterY, 440, waterY, {
+            color: '#0284c7',
+            width: 2.5,
+            dashed: true,
+            dash: [10, 6],
+            alpha
+          });
+          drawText(c, 'Уровень воды', 432, waterY + 18, {
+            size: 12,
+            color: '#0284c7',
+            align: 'right',
+            alpha
+          });
+
+          // Силуэт айсберга сдвинут влево (центр x=165), чтобы справа разместить чеклист уровней 1-3
+          const topIce = [
+            [82, waterY],
+            [116, 368],
+            [165, 318],
+            [214, 376],
+            [244, waterY]
+          ];
+          const botIce = [
+            [82, waterY],
+            [244, waterY],
+            [262, 542],
+            [224, 632],
+            [165, 686],
+            [100, 622],
+            [62, 535]
+          ];
+
+          drawPolygon(c, botIce, {
+            stroke: COLORS.ink,
+            width: 3.5,
+            fill: COLORS.iceDeepFill,
+            alpha
+          });
+          drawPolygon(c, topIce, {
+            stroke: COLORS.ink,
+            width: 3.5,
+            fill: '#FFFFFF',
+            alpha
+          });
+
+          // Внутренние грани айсберга
+          drawLine(c, 165, 318, 160, waterY, { color: COLORS.gray, width: 2, alpha: alpha * 0.5 });
+          drawLine(c, 160, waterY, 165, 686, { color: COLORS.gray, width: 2, alpha: alpha * 0.5 });
+
+          // Чеклист уровней 1–3 справа от надводной вершины
+          drawText(c, 'Изучено (№1 ЕГЭ)', 266, 320, {
+            size: 16,
+            color: COLORS.green,
+            align: 'left',
+            alpha
+          });
+
+          const lvls = [
+            { y: 356, label: '✓ Уровень 1 · Углы' },
+            { y: 394, label: '✓ Уровень 2 · Треугольники' },
+            { y: 432, label: '✓ Уровень 3 · Окружность' }
+          ];
+          lvls.forEach((lv) => {
+            drawText(c, lv.label, 266, lv.y, {
+              size: 13.5,
+              color: COLORS.green,
+              align: 'left',
+              alpha
+            });
+          });
+
+          // Красная стрелка вниз к Уровню 4
+          drawArrow(c, 165, 510, 165, 592, {
+            color: COLORS.red,
+            width: 4.5,
+            head: 16,
+            alpha
+          });
+
+          drawText(c, 'Уровень 4', 165, 616, { size: 17, color: COLORS.red, alpha });
+          drawText(c, 'Следующий сезон: Задание №17', 238, 722, {
+            size: 18,
+            color: COLORS.red,
+            alpha
+          });
+        }
+      }
+
+      // ============================================================
+      // Отрисовка Safe Zones (для превью перед записью)
+      // ============================================================
+      function drawSafeZonesOverlay(c) {
+        c.save();
+        // Затемнение запретных зон
+        c.fillStyle = 'rgba(15, 23, 42, 0.08)';
+        // Верхняя зона камеры (0..270)
+        c.fillRect(0, 0, LOGICAL_W, SAFE.yMin);
+        // Нижняя зона субтитров (750..960)
+        c.fillRect(0, SAFE.yMax, LOGICAL_W, LOGICAL_H - SAFE.yMax);
+        // Правая зона UI (460..540)
+        c.fillRect(SAFE.xMax, SAFE.yMin, LOGICAL_W - SAFE.xMax, SAFE.yMax - SAFE.yMin);
+        // Левый край (0..15)
+        c.fillRect(0, SAFE.yMin, SAFE.xMin, SAFE.yMax - SAFE.yMin);
+
+        // Пунктирная рамка рабочей зоны (x: 15..460, y: 270..750)
+        c.strokeStyle = 'rgba(2, 132, 199, 0.75)';
+        c.lineWidth = 1.5;
+        c.setLineDash([6, 5]);
+        c.strokeRect(SAFE.xMin, SAFE.yMin, SAFE.xMax - SAFE.xMin, SAFE.yMax - SAFE.yMin);
+
+        // Подписи зон
+        c.setLineDash([]);
+        c.font = '600 12px Inter, Segoe UI, sans-serif';
+        c.fillStyle = 'rgba(15, 23, 42, 0.65)';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('КАМЕРА iPhone (y: 0..270 px)', LOGICAL_W / 2, 135);
+        c.fillText('СУБТИТРЫ И ОПИСАНИЕ (y: 750..960 px)', LOGICAL_W / 2, 855);
+
+        c.save();
+        c.translate(500, 510);
+        c.rotate(-Math.PI / 2);
+        c.fillText('КНОПКИ SHORTS / REELS (x: 460..540)', 0, 0);
+        c.restore();
+
+        c.fillStyle = 'rgba(2, 132, 199, 0.85)';
+        c.textAlign = 'left';
+        c.fillText('SAFE WORK ZONE (15..460 × 270..750)', SAFE.xMin + 8, SAFE.yMin + 14);
+        c.restore();
+      }
+
+      // ============================================================
+      // Главный рендер кадра
+      // ============================================================
+      function renderFrame(targetCtx, dprScale, opts = {}) {
+        const {
+          t = state.t,
+          elapsed = state.elapsed,
+          showSafeZones = state.showSafeZones,
+          isExport = false
+        } = opts;
+
+        targetCtx.save();
+        targetCtx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+
+        // Чисто-белый фон сцены
+        targetCtx.fillStyle = COLORS.bg;
+        targetCtx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Отрисовка текущей серии
+        const series = SERIES[state.seriesIdx];
+        series.render(targetCtx, state.stepIdx, state.prevStepIdx, t, elapsed, isExport);
+
+        // Направляющие Safe Zones (если включены и не экспорт)
+        if (showSafeZones && !isExport) {
+          drawSafeZonesOverlay(targetCtx);
+        }
+
+        targetCtx.restore();
+      }
+
+      function syncCanvasResolution() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.round(LOGICAL_W * dpr);
+        const h = Math.round(LOGICAL_H * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return dpr;
+      }
+
+      function applyPreviewScale() {
+        if (!state.fitScale) {
+          stageWrap.style.transform = '';
+          return;
+        }
+        const availH = Math.max(320, window.innerHeight - 48);
+        const scale = Math.min(1, availH / LOGICAL_H);
+        stageWrap.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : '';
+      }
+
+      function tick(now) {
+        const elapsed = now - state.animStartTime;
+        state.elapsed = elapsed;
+        state.t = easeOutCubic(clamp01(elapsed / TRANSITION_MS));
+
+        const dpr = syncCanvasResolution();
+        renderFrame(ctx, dpr, {
+          t: state.t,
+          elapsed: state.elapsed,
+          showSafeZones: state.showSafeZones,
+          isExport: false
+        });
+
+        requestAnimationFrame(tick);
+      }
+
+      // ============================================================
+      // Управление шагами, сериями и UI
+      // ============================================================
+      const seriesListEl = document.getElementById('seriesList');
+      const stepPillsEl = document.getElementById('stepPills');
+      const stepCounterEl = document.getElementById('stepCounter');
+      const seriesBadgeEl = document.getElementById('seriesBadge');
+      const stepDescEl = document.getElementById('stepDesc');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnReplay = document.getElementById('btnReplay');
+      const chkSafeZones = document.getElementById('chkSafeZones');
+      const btnExport = document.getElementById('btnExport');
+      const btnScale100 = document.getElementById('btnScale100');
+      const btnScaleFit = document.getElementById('btnScaleFit');
+
+      function updateHUD() {
+        const series = SERIES[state.seriesIdx];
+        const total = series.steps.length;
+
+        // Кнопки серий
+        seriesListEl.querySelectorAll('.series-btn').forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === state.seriesIdx);
+        });
+
+        // Индикатор шагов
+        stepPillsEl.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+          const pill = document.createElement('button');
+          pill.className = 'step-pill' + (i === state.stepIdx ? ' active' : i < state.stepIdx ? ' done' : '');
+          pill.title = `Шаг ${i + 1}`;
+          pill.addEventListener('click', () => {
+            goToStep(i);
+            pill.blur();
+          });
+          stepPillsEl.appendChild(pill);
+        }
+
+        stepCounterEl.textContent = `Шаг ${state.stepIdx + 1} из ${total}`;
+        seriesBadgeEl.textContent = `Серия ${series.id}`;
+        stepDescEl.textContent = series.steps[state.stepIdx].desc;
+
+        btnPrev.disabled = state.stepIdx === 0;
+        btnNext.disabled = state.stepIdx === total - 1;
+        chkSafeZones.checked = state.showSafeZones;
+      }
+
+      function selectSeries(idx) {
+        if (idx < 0 || idx >= SERIES.length) return;
+        state.seriesIdx = idx;
+        state.prevStepIdx = 0;
+        state.stepIdx = 0;
+        state.animStartTime = performance.now();
+        updateHUD();
+      }
+
+      function goToStep(nextIdx) {
+        const total = SERIES[state.seriesIdx].steps.length;
+        const clamped = Math.max(0, Math.min(total - 1, nextIdx));
+        if (clamped === state.stepIdx) return;
+        state.prevStepIdx = state.stepIdx;
+        state.stepIdx = clamped;
+        state.animStartTime = performance.now();
+        updateHUD();
+      }
+
+      function nextStep() {
+        goToStep(state.stepIdx + 1);
+      }
+
+      function prevStep() {
+        goToStep(state.stepIdx - 1);
+      }
+
+      function replayStep() {
+        state.animStartTime = performance.now();
+      }
+
+      function toggleSafeZones(forceVal) {
+        state.showSafeZones = typeof forceVal === 'boolean' ? forceVal : !state.showSafeZones;
+        updateHUD();
+      }
+
+      function exportPNG1080() {
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = 1080;
+        outCanvas.height = 1920;
+        const outCtx = outCanvas.getContext('2d');
+        renderFrame(outCtx, 2, {
+          t: 1,
+          elapsed: 10000,
+          showSafeZones: false,
+          isExport: true
+        });
+        const link = document.createElement('a');
+        const sNum = SERIES[state.seriesIdx].id;
+        const stNum = state.stepIdx + 1;
+        link.download = `iceberg-s${sNum}-step${stNum}-1080x1920.png`;
+        link.href = outCanvas.toDataURL('image/png');
+        link.click();
+      }
+
+      // Инициализация списка серий
+      SERIES.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'series-btn';
+        btn.innerHTML = `
+          <span class="series-num">${s.id}</span>
+          <span class="series-name">${s.title}</span>
+          <span class="series-steps-count">${s.steps.length} ш.</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectSeries(idx);
+          btn.blur();
+        });
+        seriesListEl.appendChild(btn);
+      });
+
+      btnPrev.addEventListener('click', () => { prevStep(); btnPrev.blur(); });
+      btnNext.addEventListener('click', () => { nextStep(); btnNext.blur(); });
+      btnReplay.addEventListener('click', () => { replayStep(); btnReplay.blur(); });
+      chkSafeZones.addEventListener('change', (e) => {
+        toggleSafeZones(e.target.checked);
+        chkSafeZones.blur();
+      });
+      btnExport.addEventListener('click', () => { exportPNG1080(); btnExport.blur(); });
+
+      btnScale100.addEventListener('click', () => {
+        state.fitScale = false;
+        btnScale100.classList.add('active');
+        btnScaleFit.classList.remove('active');
+        applyPreviewScale();
+        btnScale100.blur();
+      });
+      btnScaleFit.addEventListener('click', () => {
+        state.fitScale = true;
+        btnScaleFit.classList.add('active');
+        btnScale100.classList.remove('active');
+        applyPreviewScale();
+        btnScaleFit.blur();
+      });
+
+      window.addEventListener('resize', applyPreviewScale);
+
+      // Горячие клавиши
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox')) return;
+
+        if (e.code === 'Space' || e.code === 'ArrowRight') {
+          e.preventDefault();
+          nextStep();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          prevStep();
+        } else if (e.code === 'KeyR') {
+          e.preventDefault();
+          replayStep();
+        } else if (e.code === 'KeyG') {
+          e.preventDefault();
+          toggleSafeZones();
+        } else if (e.key >= '1' && e.key <= '6') {
+          e.preventDefault();
+          selectSeries(parseInt(e.key, 10) - 1);
+        }
+      });
+
+      // Экспорт отладочного API для автопроверки
+      window.__OBS_SCENES__ = {
+        getState: () => ({
+          series: state.seriesIdx + 1,
+          step: state.stepIdx + 1,
+          totalSteps: SERIES[state.seriesIdx].steps.length,
+          showSafeZones: state.showSafeZones
+        }),
+        SERIES,
+        SAFE,
+        renderToOffscreen: (sIdx, stIdx) => {
+          const prevS = state.seriesIdx;
+          const prevSt = state.stepIdx;
+          const prevP = state.prevStepIdx;
+          state.seriesIdx = sIdx;
+          state.stepIdx = stIdx;
+          state.prevStepIdx = stIdx;
+          const oc = document.createElement('canvas');
+          oc.width = LOGICAL_W;
+          oc.height = LOGICAL_H;
+          const octx = oc.getContext('2d');
+          renderFrame(octx, 1, { t: 1, elapsed: 10000, showSafeZones: false, isExport: true });
+          state.seriesIdx = prevS;
+          state.stepIdx = prevSt;
+          state.prevStepIdx = prevP;
+          return oc;
+        },
+        runPixelAudit: () => {
+          const results = [];
+          const oc = document.createElement('canvas');
+          oc.width = LOGICAL_W;
+          oc.height = LOGICAL_H;
+          const octx = oc.getContext('2d', { willReadFrequently: true });
+          const prevS = state.seriesIdx;
+          const prevSt = state.stepIdx;
+          const prevP = state.prevStepIdx;
+
+          for (let sIdx = 0; sIdx < SERIES.length; sIdx++) {
+            for (let stIdx = 0; stIdx < SERIES[sIdx].steps.length; stIdx++) {
+              state.seriesIdx = sIdx;
+              state.stepIdx = stIdx;
+              state.prevStepIdx = Math.max(0, stIdx - 1);
+              let minX = LOGICAL_W, maxX = -1, minY = LOGICAL_H, maxY = -1, leaks = 0;
+              for (const sampleT of [0.5, 1]) {
+                renderFrame(octx, 1, {
+                  t: sampleT,
+                  elapsed: sampleT === 1 ? 10000 : 225,
+                  showSafeZones: false,
+                  isExport: sampleT === 1
+                });
+                const data = octx.getImageData(0, 0, LOGICAL_W, LOGICAL_H).data;
+                for (let y = 0; y < LOGICAL_H; y++) {
+                  for (let x = 0; x < LOGICAL_W; x++) {
+                    const idx = (y * LOGICAL_W + x) * 4;
+                    if (data[idx] < 252 || data[idx + 1] < 252 || data[idx + 2] < 252) {
+                      if (x < minX) minX = x;
+                      if (x > maxX) maxX = x;
+                      if (y < minY) minY = y;
+                      if (y > maxY) maxY = y;
+                      if (x < SAFE.xMin || x > SAFE.xMax || y < SAFE.yMin || y > SAFE.yMax) {
+                        leaks++;
+                      }
+                    }
+                  }
+                }
+              }
+              results.push({
+                series: sIdx + 1,
+                step: stIdx + 1,
+                minX, maxX, minY, maxY,
+                ok: leaks === 0,
+                leaks
+              });
+            }
+          }
+          state.seriesIdx = prevS;
+          state.stepIdx = prevSt;
+          state.prevStepIdx = prevP;
+          return results;
+        }
+      };
+
+      if (new URLSearchParams(window.location.search).get('audit') === '1') {
+        const res = window.__OBS_SCENES__.runPixelAudit();
+        const failed = res.filter((r) => !r.ok);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.id = 'auditReport';
+        card.style.fontSize = '12px';
+        card.style.lineHeight = '1.45';
+        const worst = res.reduce((acc, r) => ({
+          minX: Math.min(acc.minX, r.minX),
+          maxX: Math.max(acc.maxX, r.maxX),
+          minY: Math.min(acc.minY, r.minY),
+          maxY: Math.max(acc.maxY, r.maxY)
+        }), { minX: 999, maxX: -1, minY: 999, maxY: -1 });
+        card.innerHTML = failed.length === 0
+          ? `<strong style="color:#4ade80">SAFE ZONES AUDIT: ${res.length}/${res.length} PASS</strong><br>BBox: x=${worst.minX}..${worst.maxX} (limit 15..460), y=${worst.minY}..${worst.maxY} (limit 270..750)`
+          : `<strong style="color:#fb7185">SAFE ZONES FAIL (${failed.length})</strong><br>` +
+            failed.map((f) => `S${f.series}.${f.step}: x=${f.minX}..${f.maxX}, y=${f.minY}..${f.maxY} (${f.leaks} px)`).join('<br>');
+        document.querySelector('.hud').appendChild(card);
+      }
+
+      updateHUD();
+      applyPreviewScale();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
